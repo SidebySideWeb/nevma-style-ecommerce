@@ -8,6 +8,7 @@
 | AC-04 | Prices and stock come from Shopify; changing stock in Shopify changes meter, tag and sentences within 60 s | test store |
 | AC-05 | Edition wording rules | vitest `edition.test.ts` (all rows of COMMERCE.md §4) |
 | AC-06 | Upcoming drop: no price, dashed meter, countdown, notify works; at opensAt the pieces become buyable without a deploy | scheduled publish on test store |
+| AC-06b | Piece later than its drop: countdown + piece notify; cart/checkout refuse until effective opensAt; one piece-open email when buyable | set `piece.opensAt` 10 min ahead on an open drop; vitest `edition` / `drops` / `piece-opens` |
 | AC-07 | Add to bag, one per customer, second size replaces first, drawer as designed | E2E on test store |
 | AC-08 | Sold while in bag: line removed from cart, notice shown once, totals updated | buy the last piece in another browser |
 | AC-09 | Checkout redirect lands on branded Shopify checkout; Viva payment completes; order status page branded | test order |

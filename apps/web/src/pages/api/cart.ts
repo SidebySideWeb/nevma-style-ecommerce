@@ -9,6 +9,7 @@ import { isCommerceMock } from '../../lib/server/env';
 import { addToWishlist } from '../../lib/server/sanity-write';
 import { openSession } from '../../lib/server/session';
 import { sanityConfigured, sanityFetch } from '../../lib/sanity/client';
+import { pieceNotYetOpen } from '../../lib/server/piece-opens';
 
 const WISHLIST_COOKIE = 'ns_wishlist';
 const WISHLIST_MAX_AGE = 60 * 60 * 24 * 365;
@@ -127,6 +128,11 @@ export const POST: APIRoute = async ({ request }) => {
     const cart = await provider.addLine(variantId);
     const line = cart.lines.find((l) => l.variantId === variantId) || cart.lines.at(-1);
     if (!line) return formError(request, 'add_failed', 400, '/bag');
+
+    if (await pieceNotYetOpen(line.handle, cookie)) {
+      await provider.removeLine(line.id).catch(() => null);
+      return formError(request, 'unavailable', 400, '/bag');
+    }
 
     let drawerTemplate =
       'Pieces are not held in a bag. {leftWords} Check out now to make it yours.';

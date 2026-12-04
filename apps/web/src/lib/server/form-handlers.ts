@@ -23,7 +23,9 @@ import {
   renderContactConfirm,
   renderNewsletterConfirm,
   renderNotifyConfirm,
+  renderPieceNotifyConfirm,
 } from '../../emails/templates';
+import { formatOpensDayAtTime } from '../commerce/format';
 
 export type FormHandlerDeps = {
   rateLimit: typeof rateLimit;
@@ -33,6 +35,9 @@ export type FormHandlerDeps = {
   isMock: () => boolean;
   careTo: () => string | undefined;
   lookupDrop: (dropId: string) => Promise<{ code: string; name: string } | null>;
+  lookupPiece: (
+    pieceId: string,
+  ) => Promise<{ title: string; handle: string; opensAt: string | null } | null>;
 };
 
 const defaultDeps: FormHandlerDeps = {
@@ -43,6 +48,7 @@ const defaultDeps: FormHandlerDeps = {
   isMock: isCommerceMock,
   careTo: () => serverEnv('CLIENT_CARE_TO'),
   lookupDrop: async () => null,
+  lookupPiece: async () => null,
 };
 
 async function requireHuman(
@@ -86,6 +92,15 @@ export async function handleNotify(
     const drop = await deps.lookupDrop(data.dropId);
     if (drop) {
       const mail = renderNotifyConfirm(drop.code, drop.name);
+      await deps.sendEmail({ to: data.email, ...mail }).catch(() => null);
+    }
+  } else if (data.pieceId) {
+    const piece = await deps.lookupPiece(data.pieceId);
+    if (piece?.title) {
+      const dayAtTime = piece.opensAt
+        ? formatOpensDayAtTime(piece.opensAt)
+        : 'when it opens';
+      const mail = renderPieceNotifyConfirm(piece.title, dayAtTime);
       await deps.sendEmail({ to: data.email, ...mail }).catch(() => null);
     }
   }

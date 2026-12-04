@@ -52,6 +52,30 @@ export const piece = defineType({
     defineField({ name: 'handle', type: 'slug', title: 'Handle (URL)', description: 'Must equal the Shopify product handle. The URL is /pieces/<handle>. Filled before the product exists so the page can be built; the warning above flags any mismatch.', options: { source: 'title' }, group: 'main', validation: (r) => r.required() }),
     defineField({ name: 'number', type: 'number', title: 'N°', description: 'Archive number across all drops (01, 02, …).', group: 'main', validation: (r) => r.required().integer().min(1) }),
     defineField({ name: 'drop', type: 'reference', to: [{ type: 'drop' }], group: 'main', validation: (r) => r.required() }),
+    defineField({
+      name: 'opensAt',
+      type: 'datetime',
+      title: 'Opens (only if later than the drop)',
+      description:
+        'Leave empty to open with the drop. Set a later date and time (Athens time is shown) for a piece that opens on its own.',
+      group: 'main',
+      validation: (r) =>
+        r
+          .custom(async (value, ctx) => {
+            if (!value) return true;
+            const dropRef = (ctx.document as { drop?: { _ref?: string } })?.drop?._ref;
+            if (!dropRef) return true;
+            const dropOpens = await ctx
+              .getClient({ apiVersion: '2026-10-01' })
+              .fetch<string | null>('*[_id == $id][0].opensAt', { id: dropRef });
+            if (!dropOpens) return true;
+            if (new Date(String(value)).getTime() <= new Date(dropOpens).getTime()) {
+              return 'This is not later than the drop, so it has no effect.';
+            }
+            return true;
+          })
+          .warning(),
+    }),
     defineField({ name: 'category', type: 'reference', to: [{ type: 'category' }], group: 'main', validation: (r) => r.required() }),
     defineField({ name: 'colour', type: 'string', description: 'Shown as "Colour · WHITE".', group: 'main' }),
     defineField({ name: 'swatch', type: 'string', description: 'Hex for the colour swatch, e.g. #F7F6F2.', group: 'main' }),
@@ -79,7 +103,23 @@ export const piece = defineType({
     defineField({ name: 'seo', type: 'seo', group: 'seo' }),
   ],
   orderings: [{ title: 'N°, newest first', name: 'numDesc', by: [{ field: 'number', direction: 'desc' }] }],
-  preview: { select: { title: 'title', n: 'number', drop: 'drop.code', media: 'gallery.0.image', status: 'product.store.status' }, prepare: ({ title, n, drop, media, status }) => ({ title, subtitle: `N° ${String(n ?? '').padStart(2, '0')} · ${drop ?? ''}${status ? ' · Shopify ' + String(status).toLowerCase() : ' · not linked to Shopify'}`, media }) },
+  preview: {
+    select: {
+      title: 'title',
+      n: 'number',
+      drop: 'drop.code',
+      media: 'gallery.0.image',
+      status: 'product.store.status',
+      opensAt: 'opensAt',
+    },
+    prepare: ({ title, n, drop, media, status, opensAt }) => {
+      const future = opensAt && new Date(String(opensAt)).getTime() > Date.now();
+      const subtitle = future
+        ? `Opens ${new Date(String(opensAt)).toUTCString()}`
+        : `N° ${String(n ?? '').padStart(2, '0')} · ${drop ?? ''}${status ? ' · Shopify ' + String(status).toLowerCase() : ' · not linked to Shopify'}`;
+      return { title, subtitle, media };
+    },
+  },
 });
 
 export const category = defineType({

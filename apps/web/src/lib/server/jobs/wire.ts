@@ -1,9 +1,15 @@
 import { createCommerceProvider } from '../../commerce/provider';
+import { describeEdition } from '../../commerce/edition';
 import { sanityFetch } from '../../sanity/client';
 import { isCommerceMock, serverEnv } from '../env';
 import { deleteSubmissions, getWriteClient, logAlertOnce } from '../sanity-write';
 import { sendEmail } from '../resend';
-import { runDropsJob, type OpenDrop, type NotifySubmission } from './drops';
+import {
+  runDropsJob,
+  type OpenDrop,
+  type NotifySubmission,
+  type OpeningPiece,
+} from './drops';
 import { runRetentionJob } from './retention';
 import { runWishlistAlertsJob, type WishlistPiece } from './wishlist-alerts';
 
@@ -26,6 +32,11 @@ async function revalidatePaths(paths: string[]): Promise<void> {
   }).catch(() => null);
 }
 
+const effectiveOpensAtExpr = `select(
+  defined(opensAt) && defined(drop->opensAt) && opensAt > drop->opensAt => opensAt,
+  drop->opensAt
+)`;
+
 export async function executeDropsJob(now = new Date()) {
   return runDropsJob({
     now,
@@ -35,7 +46,10 @@ export async function executeDropsJob(now = new Date()) {
       return sanityFetch<OpenDrop[]>(
         `*[_type == "drop" && defined(opensAt) && opensAt <= $now]{
           _id, code, name, "slug": slug.current, opensAt,
-          "pieceIds": *[_type == "piece" && drop._ref == ^._id]._id
+          "pieceIds": *[
+            _type == "piece" && drop._ref == ^._id &&
+            ${effectiveOpensAtExpr} <= $now
+          ]._id
         }`,
         { now: nowIso },
       );
@@ -49,6 +63,38 @@ export async function executeDropsJob(now = new Date()) {
         { dropId, pieceIds },
       );
     },
+    listOpeningPieces: async (nowIso) => {
+      if (isCommerceMock()) return [];
+      return sanityFetch<OpeningPiece[]>(
+        `*[
+          _type == "piece" &&
+          count(*[_type == "formSubmission" && form == "notify" && piece._ref == ^._id]) > 0 &&
+          ${effectiveOpensAtExpr} <= $now
+        ]{
+          _id,
+          title,
+          "handle": coalesce(product->store.slug.current, handle.current),
+          "opensAt": ${effectiveOpensAtExpr},
+          "dropSlug": drop->slug.current
+        }`,
+        { now: nowIso },
+      );
+    },
+    listPieceNotifySubs: async (pieceId) => {
+      if (isCommerceMock()) return [];
+      return sanityFetch<NotifySubmission[]>(
+        `*[_type == "formSubmission" && form == "notify" && piece._ref == $pieceId]{_id, email}`,
+        { pieceId },
+      );
+    },
+    editionStateOf: async (handle) => {
+      if (isCommerceMock()) return null;
+      const provider = createCommerceProvider();
+      const piece = await provider.getPiece(handle);
+      if (!piece) return null;
+      // Date already known to have passed for candidates from listOpeningPieces.
+      return describeEdition(piece, undefined).state;
+    },
     logAlertOnce,
     deleteByIds: async (ids) => {
       if (!ids.length || isCommerceMock()) return 0;
@@ -60,6 +106,7 @@ export async function executeDropsJob(now = new Date()) {
     },
     sendEmail,
     revalidate: revalidatePaths,
+    log: (message) => console.info(`[drops] ${message}`),
   });
 }
 

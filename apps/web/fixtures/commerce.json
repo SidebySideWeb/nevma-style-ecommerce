@@ -86,6 +86,7 @@
    },
    "editionSize": 5,
    "drop": "STYLE 001",
+   "opensAt": "2026-11-15T18:00:00Z",
    "variants": [
     {
      "id": "gid://shopify/ProductVariant/definition-tee-bone-S",

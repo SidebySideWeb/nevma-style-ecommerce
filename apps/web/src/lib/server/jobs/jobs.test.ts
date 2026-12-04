@@ -12,6 +12,12 @@ describe('cron jobs (mocked clock)', () => {
     const revalidate = vi.fn(async () => undefined);
     const claimed = new Set<string>();
 
+    const emptyPieces = {
+      listOpeningPieces: async () => [],
+      listPieceNotifySubs: async () => [],
+      editionStateOf: async (): Promise<null> => null,
+    };
+
     const result = await runDropsJob({
       now,
       siteUrl: 'https://style.nevma.test',
@@ -33,6 +39,7 @@ describe('cron jobs (mocked clock)', () => {
         { _id: 'submission.2', email: 'one@test' },
         { _id: 'submission.3', email: 'two@test' },
       ],
+      ...emptyPieces,
       logAlertOnce: async (_k, slug) => {
         if (claimed.has(slug)) return false;
         claimed.add(slug);
@@ -48,6 +55,8 @@ describe('cron jobs (mocked clock)', () => {
       alerted: ['style-002'],
       emailed: 2,
       deleted: 3,
+      piecesChecked: 0,
+      piecesAlerted: [],
     });
     expect(sendEmail).toHaveBeenCalledTimes(2);
     expect(sendEmail).toHaveBeenCalledWith(
@@ -73,12 +82,161 @@ describe('cron jobs (mocked clock)', () => {
         },
       ],
       listNotifySubs: async () => [{ _id: 'submission.9', email: 'late@test' }],
+      ...emptyPieces,
       logAlertOnce: async (_k, slug) => !claimed.has(slug) && (claimed.add(slug), true),
       deleteByIds,
       sendEmail,
       revalidate,
     });
     expect(again.alerted).toEqual([]);
+    expect(again.emailed).toBe(0);
+  });
+
+  it('drops: skips later pieces on drop pass; piece pass emails once when buyable', async () => {
+    const now = new Date('2026-12-04T18:05:00Z');
+    const sendEmail = vi.fn(async () => ({}));
+    const deleteByIds = vi.fn(async (ids: string[]) => ids.length);
+    const revalidate = vi.fn(async () => undefined);
+    const claimed = new Set<string>();
+    const kept: string[] = [];
+
+    const dropPass = await runDropsJob({
+      now,
+      siteUrl: 'https://style.nevma.test',
+      listOpenedDrops: async () => [
+        {
+          _id: 'drop.style-001',
+          code: 'STYLE 001',
+          name: 'Definition',
+          slug: 'style-001',
+          opensAt: '2026-10-02T17:00:00Z',
+          // later-scheduled piece.b excluded from pieceIds
+          pieceIds: ['piece.a'],
+        },
+      ],
+      listNotifySubs: async (_dropId, pieceIds) => {
+        expect(pieceIds).toEqual(['piece.a']);
+        return [
+          { _id: 'sub.drop', email: 'drop@test' },
+          { _id: 'sub.a', email: 'a@test' },
+        ];
+      },
+      listOpeningPieces: async () => [],
+      listPieceNotifySubs: async () => [],
+      editionStateOf: async () => null,
+      logAlertOnce: async (_k, slug) => {
+        if (claimed.has(slug)) return false;
+        claimed.add(slug);
+        return true;
+      },
+      deleteByIds: async (ids) => {
+        kept.push(...ids);
+        return ids.length;
+      },
+      sendEmail,
+      revalidate,
+    });
+    expect(dropPass.alerted).toEqual(['style-001']);
+    expect(dropPass.deleted).toBe(2);
+
+    let edition: 'upcoming' | 'available' = 'upcoming';
+    const piecePass = await runDropsJob({
+      now,
+      siteUrl: 'https://style.nevma.test',
+      listOpenedDrops: async () => [],
+      listNotifySubs: async () => [],
+      listOpeningPieces: async () => [
+        {
+          _id: 'piece.b',
+          title: 'Definition Tee · Bone',
+          handle: 'definition-tee-bone',
+          opensAt: '2026-11-15T18:00:00Z',
+        },
+      ],
+      listPieceNotifySubs: async (pieceId) => {
+        expect(pieceId).toBe('piece.b');
+        return [
+          { _id: 'sub.b1', email: 'b@test' },
+          { _id: 'sub.b2', email: 'b@test' },
+        ];
+      },
+      editionStateOf: async () => edition,
+      logAlertOnce: async (kind, handle) => {
+        expect(kind).toBe('piece-open');
+        if (claimed.has(handle)) return false;
+        claimed.add(handle);
+        return true;
+      },
+      deleteByIds,
+      sendEmail,
+      revalidate,
+    });
+    expect(piecePass.piecesAlerted).toEqual([]);
+    expect(piecePass.emailed).toBe(0);
+
+    edition = 'available';
+    const open = await runDropsJob({
+      now,
+      siteUrl: 'https://style.nevma.test',
+      listOpenedDrops: async () => [],
+      listNotifySubs: async () => [],
+      listOpeningPieces: async () => [
+        {
+          _id: 'piece.b',
+          title: 'Definition Tee · Bone',
+          handle: 'definition-tee-bone',
+          opensAt: '2026-11-15T18:00:00Z',
+          dropSlug: 'style-001',
+        },
+      ],
+      listPieceNotifySubs: async () => [{ _id: 'sub.b1', email: 'b@test' }],
+      editionStateOf: async () => 'available',
+      logAlertOnce: async (_k, handle) => {
+        if (claimed.has(handle)) return false;
+        claimed.add(handle);
+        return true;
+      },
+      deleteByIds,
+      sendEmail,
+      revalidate,
+    });
+    expect(open.piecesAlerted).toEqual(['definition-tee-bone']);
+    expect(open.emailed).toBe(1);
+    expect(deleteByIds).toHaveBeenCalledWith(['sub.b1']);
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'b@test',
+        subject: expect.stringContaining('Definition Tee · Bone is open'),
+      }),
+    );
+    expect(revalidate).toHaveBeenCalledWith([
+      '/',
+      '/pieces/definition-tee-bone',
+      '/pieces',
+      '/drops/style-001',
+    ]);
+
+    const again = await runDropsJob({
+      now,
+      siteUrl: 'https://style.nevma.test',
+      listOpenedDrops: async () => [],
+      listNotifySubs: async () => [],
+      listOpeningPieces: async () => [
+        {
+          _id: 'piece.b',
+          title: 'Definition Tee · Bone',
+          handle: 'definition-tee-bone',
+          opensAt: '2026-11-15T18:00:00Z',
+        },
+      ],
+      listPieceNotifySubs: async () => [{ _id: 'sub.b3', email: 'late@test' }],
+      editionStateOf: async () => 'available',
+      logAlertOnce: async (_k, handle) => !claimed.has(handle) && (claimed.add(handle), true),
+      deleteByIds,
+      sendEmail,
+      revalidate,
+    });
+    expect(again.piecesAlerted).toEqual([]);
     expect(again.emailed).toBe(0);
   });
 

@@ -64,6 +64,30 @@ export function renderDropOpen(dropCode: string, dropName: string, url: string):
   };
 }
 
+export function renderPieceNotifyConfirm(title: string, dayAtTime: string): RenderedEmail {
+  const subject = emailCopy.pieceNotifyConfirm.subject(title);
+  const text = emailCopy.pieceNotifyConfirm.text(title, dayAtTime);
+  return {
+    subject,
+    text,
+    html: brandHtml({ title: subject, paragraphs: textToParagraphs(text) }),
+  };
+}
+
+export function renderPieceOpen(title: string, url: string): RenderedEmail {
+  const subject = emailCopy.pieceOpen.subject(title);
+  const text = emailCopy.pieceOpen.text(title, url);
+  return {
+    subject,
+    text,
+    html: brandHtml({
+      title: subject,
+      paragraphs: textToParagraphs(text),
+      cta: { label: 'See the piece', href: url },
+    }),
+  };
+}
+
 export function renderLastPiece(title: string, url: string): RenderedEmail {
   const subject = emailCopy.lastPiece.subject(title);
   const text = emailCopy.lastPiece.text(title, url);

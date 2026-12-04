@@ -87,6 +87,36 @@ export const emailCopy = {
       ].join('\n'),
   },
 
+  /** Piece notify-me confirmation (piece opens later than its drop, or unpublished in an open drop). */
+  pieceNotifyConfirm: {
+    subject: (title: string) => `You’re on the list · ${title}`,
+    text: (title: string, dayAtTime: string) =>
+      [
+        `You’re on the list.`,
+        ``,
+        `We’ll email you the moment ${title} opens, ${dayAtTime}.`,
+        `No newsletter unless you asked for the letter.`,
+        ``,
+        `- NEVMA Style · London`,
+      ].join('\n'),
+  },
+
+  /** Piece has opened - sent once per notify request, then the request is deleted. */
+  pieceOpen: {
+    subject: (title: string) => `${title} is open`,
+    text: (title: string, url: string) =>
+      [
+        `${title} is open. Numbered, made once.`,
+        ``,
+        `See the piece:`,
+        url,
+        ``,
+        `This was the one email you asked for.`,
+        ``,
+        `- NEVMA Style · London`,
+      ].join('\n'),
+  },
+
   /** Wishlist last-piece alert. */
   lastPiece: {
     subject: (title: string) => `Last one · ${title}`,

@@ -1,5 +1,6 @@
 import { createCommerceProvider } from './commerce/provider';
 import { describeEdition, dropTotals, leftCount } from './commerce/edition';
+import { pieceNotYetOpen } from './server/piece-opens';
 import {
   formatOpensDayAtTime,
   formatSitePrice,
@@ -155,7 +156,10 @@ async function pieceMeta(
       `*[_type == "piece" && handle.current in $handles]{
         "handle": coalesce(product->store.slug.current, handle.current),
         "dropCode": drop->code,
-        "opensAt": drop->opensAt,
+        "opensAt": select(
+          defined(opensAt) && defined(drop->opensAt) && opensAt > drop->opensAt => opensAt,
+          drop->opensAt
+        ),
         cardPhoto{alt, position, tone, image{asset->{_id, url}, hotspot, crop}},
         "gallery0": gallery[0]{alt, position, tone, image{asset->{_id, url}, hotspot, crop}}
       }`,
@@ -405,7 +409,14 @@ export async function prepareCheckout(cookieHeader: string | null): Promise<{
     cartId: readCookie(cookieHeader, 'ns_cart'),
   });
   let cart = await provider.getCart();
-  const unavailable = cart.lines.filter(isUnavailable);
+  const notOpen: CartLine[] = [];
+  for (const line of cart.lines) {
+    if (await pieceNotYetOpen(line.handle, cookieHeader)) notOpen.push(line);
+  }
+  const unavailable = [
+    ...cart.lines.filter(isUnavailable),
+    ...notOpen.filter((l) => !isUnavailable(l)),
+  ];
   const flashSold: SoldFlashLine[] = [];
   if (unavailable.length) {
     const meta = await pieceMeta(unavailable.map((l) => l.handle));

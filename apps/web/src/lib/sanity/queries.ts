@@ -14,12 +14,19 @@ const seoProjection = `seo{title, description, noindex, image{asset->{_id, url}}
 
 const linkProjection = `{label, href, external}`;
 
+/** Effective open: piece.opensAt only when later than the drop; else the drop's date. */
+export const effectiveOpensAtProjection = `"opensAt": select(
+  defined(opensAt) && defined(drop->opensAt) && opensAt > drop->opensAt => opensAt,
+  drop->opensAt
+)`;
+
 const pieceCardProjection = `{
   title,
   "handle": coalesce(product->store.slug.current, handle.current),
   number, colour, swatch, cardStory, phase1State,
   "cardPhoto": cardPhoto${photoProjection},
   "gallery0": gallery[0]${photoProjection},
+  ${effectiveOpensAtProjection},
   drop->{code, name, "slug": slug.current, opensAt},
   category->{name, "slug": slug.current},
   "shopify": product->store{status, isDeleted, gid, "handle": slug.current}
@@ -117,13 +124,14 @@ export const pieceQuery = `{
     "editionText": coalesce(editionText, *[_id == "siteSettings"][0].pieceDefaults.editionText),
     gallery[]${photoProjection},
     cardPhoto${photoProjection},
+    ${effectiveOpensAtProjection},
     drop->{_id, code, name, "slug": slug.current, opensAt},
     category->{name, "slug": slug.current},
     otherColours[]->{title, "handle": coalesce(product->store.slug.current, handle.current), swatch, colour, phase1State},
     film{eyebrow, title, text, caption, poster${photoProjection}, "videoUrl": video.asset->url, "captionsUrl": captionsVtt.asset->url},
     wearWith{
       photo${photoProjection},
-      pieces[]->{title, "handle": coalesce(product->store.slug.current, handle.current), drop->{code, opensAt}, "gallery0": gallery[0]${photoProjection}, cardPhoto${photoProjection}, phase1State, "shopify": product->store{status, isDeleted, gid}}
+      pieces[]->{title, "handle": coalesce(product->store.slug.current, handle.current), ${effectiveOpensAtProjection}, drop->{code, opensAt}, "gallery0": gallery[0]${photoProjection}, cardPhoto${photoProjection}, phase1State, "shopify": product->store{status, isDeleted, gid}}
     },
     phase1State,
     ${seoProjection}

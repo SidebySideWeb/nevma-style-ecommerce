@@ -116,6 +116,8 @@ type RawPiece = {
   handle?: string;
   cardPhoto?: Photo;
   gallery0?: Photo;
+  /** Effective open date from GROQ. */
+  opensAt?: string;
   drop?: { code?: string; name?: string; slug?: string; opensAt?: string };
 };
 
@@ -245,7 +247,7 @@ function commerceMap(
 function buildCards(
   rawPieces: RawPiece[],
   commerce: Map<string, PieceCommerce>,
-  opensAt: string | undefined,
+  dropOpensAt: string | undefined,
   now: number,
 ): HomePieceCard[] {
   return rawPieces
@@ -253,6 +255,7 @@ function buildCards(
     .map((p) => {
       const handle = p.handle!;
       const title = p.title!;
+      const pieceOpensAt = p.opensAt || dropOpensAt;
       const c =
         commerce.get(handle) ||
         ({
@@ -262,8 +265,11 @@ function buildCards(
           editionSize: 5,
           variants: [],
         } satisfies PieceCommerce);
-      const edition = describeEdition(c, opensAt, now);
-      const price = c.price ? formatSitePrice(c.price.amount, c.price.currency) : '';
+      const edition = describeEdition(c, pieceOpensAt, now);
+      const price =
+        edition.state === 'upcoming' || !c.price
+          ? ''
+          : formatSitePrice(c.price.amount, c.price.currency);
       const photo = piecePhoto(p, localPhoto(`/images/${handle}.jpg`, '', 'center', 'bone'));
       return {
         title,

@@ -64,6 +64,8 @@ type RawPiece = {
   cardPhoto?: Photo;
   gallery0?: Photo;
   phase1State?: string;
+  /** Effective open date from GROQ. */
+  opensAt?: string;
   drop?: { code?: string; name?: string; slug?: string; opensAt?: string } | null;
 };
 
@@ -163,7 +165,7 @@ function buildRows(
       const handle = p.handle!;
       const title = p.title!;
       const number = p.number ?? 0;
-      const opensAt = p.drop?.opensAt;
+      const opensAt = p.opensAt || p.drop?.opensAt;
       const code = p.drop?.code || '';
       const c =
         commerce.get(handle) ||

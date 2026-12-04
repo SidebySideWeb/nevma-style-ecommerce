@@ -64,7 +64,7 @@ export const alertLog = defineType({
   title: 'Alert sent',
   type: 'document',
   fields: [
-    defineField({ name: 'kind', type: 'string', ...ro, options: { list: ['last-piece', 'drop-open'] } }),
+    defineField({ name: 'kind', type: 'string', ...ro, options: { list: ['last-piece', 'drop-open', 'piece-open'] } }),
     defineField({ name: 'piece', type: 'reference', to: [{ type: 'piece' }], weak: true, ...ro }),
     defineField({ name: 'drop', type: 'reference', to: [{ type: 'drop' }], weak: true, ...ro }),
     defineField({ name: 'recipients', type: 'number', ...ro }),

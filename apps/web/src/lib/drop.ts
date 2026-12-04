@@ -78,6 +78,8 @@ type RawPiece = {
   cardPhoto?: Photo;
   gallery0?: Photo;
   phase1State?: string;
+  /** Effective open date from GROQ. */
+  opensAt?: string;
 };
 
 type RawDrop = {
@@ -127,9 +129,9 @@ function commerceMap(pieces: PieceCommerce[]): Map<string, PieceCommerce> {
 function buildRows(
   rawPieces: RawPiece[],
   commerce: Map<string, PieceCommerce>,
-  opensAt: string | undefined,
+  dropOpensAt: string | undefined,
   now: number,
-  upcoming: boolean,
+  dropUpcoming: boolean,
 ): DropPieceRow[] {
   const total = rawPieces.length;
   return rawPieces
@@ -138,20 +140,22 @@ function buildRows(
       const handle = p.handle!;
       const title = p.title!;
       const number = p.number ?? i + 1;
+      const pieceOpensAt = p.opensAt || dropOpensAt;
       const c =
         commerce.get(handle) ||
         ({
           handle,
-          published: !upcoming,
+          published: !dropUpcoming,
           price: null,
           editionSize: 5,
           variants: [],
         } satisfies PieceCommerce);
-      const edition = describeEdition(c, opensAt, now);
+      const edition = describeEdition(c, pieceOpensAt, now);
       const photo = p.cardPhoto || p.gallery0 || null;
       const soldOut = edition.state === 'sold-out';
+      const pieceUpcoming = edition.state === 'upcoming';
       const price =
-        upcoming || !c.price
+        pieceUpcoming || !c.price
           ? null
           : formatSitePrice(c.price.amount, c.price.currency);
       return {

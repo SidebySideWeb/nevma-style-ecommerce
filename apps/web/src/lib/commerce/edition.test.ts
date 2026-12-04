@@ -7,6 +7,7 @@ import {
   describeEdition,
   dropTotals,
   editionState,
+  effectiveOpensAt,
   leftCount,
   meter,
   meterLine,
@@ -46,6 +47,40 @@ const white: PieceCommerce = {
 describe('edition states and copy vs design/build/text.json', () => {
   it('counts left stock', () => {
     expect(leftCount(white.variants)).toBe(3);
+  });
+
+  it('effectiveOpensAt: empty, earlier, later', () => {
+    expect(effectiveOpensAt(null, '2026-10-02T17:00:00Z')).toBe('2026-10-02T17:00:00Z');
+    expect(effectiveOpensAt('', '2026-10-02T17:00:00Z')).toBe('2026-10-02T17:00:00Z');
+    expect(effectiveOpensAt('2026-09-01T12:00:00Z', '2026-10-02T17:00:00Z')).toBe(
+      '2026-10-02T17:00:00Z',
+    );
+    expect(effectiveOpensAt('2026-10-02T17:00:00Z', '2026-10-02T17:00:00Z')).toBe(
+      '2026-10-02T17:00:00Z',
+    );
+    expect(effectiveOpensAt('2026-11-15T18:00:00Z', '2026-10-02T17:00:00Z')).toBe(
+      '2026-11-15T18:00:00Z',
+    );
+  });
+
+  it('edition state uses piece date when later than the drop', () => {
+    const now = Date.parse('2026-10-23T13:00:00Z');
+    expect(
+      editionState({
+        published: true,
+        variants: white.variants,
+        opensAt: effectiveOpensAt('2026-11-15T18:00:00Z', '2026-10-02T17:00:00Z'),
+        now,
+      }),
+    ).toBe('upcoming');
+    expect(
+      editionState({
+        published: true,
+        variants: white.variants,
+        opensAt: effectiveOpensAt('2026-10-10T17:00:00Z', '2026-10-02T17:00:00Z'),
+        now,
+      }),
+    ).toBe('available');
   });
 
   it('derives upcoming / available / last-piece / sold-out', () => {

@@ -6,6 +6,8 @@ import {
   renderLastPiece,
   renderNewsletterConfirm,
   renderNotifyConfirm,
+  renderPieceNotifyConfirm,
+  renderPieceOpen,
 } from './templates';
 import { emailCopy } from './copy';
 
@@ -26,6 +28,23 @@ describe('email templates', () => {
     const last = renderLastPiece('Suede Cap', 'https://style.nevma.test/pieces/suede-cap');
     expect(last.subject).toContain('Suede Cap');
     expect(last.html).toContain('See the piece');
+  });
+
+  it('piece notify confirm and piece open', () => {
+    const confirm = renderPieceNotifyConfirm(
+      'Definition Tee · Bone',
+      'Saturday 15 November at 18:00 GMT',
+    );
+    expect(confirm.subject).toBe(emailCopy.pieceNotifyConfirm.subject('Definition Tee · Bone'));
+    expect(confirm.text).toContain('Saturday 15 November at 18:00 GMT');
+
+    const open = renderPieceOpen(
+      'Definition Tee · Bone',
+      'https://style.nevma.test/pieces/definition-tee-bone',
+    );
+    expect(open.subject).toBe('Definition Tee · Bone is open');
+    expect(open.html).toContain('See the piece');
+    expect(open.html).toContain('/pieces/definition-tee-bone');
   });
 
   it('contact and newsletter copy render', () => {

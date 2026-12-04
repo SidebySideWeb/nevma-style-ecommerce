@@ -4,7 +4,7 @@ export type EditionInput = {
   published: boolean;
   editionSize?: number;
   variants: Pick<PieceVariant, 'quantityAvailable'>[];
-  /** Drop opensAt ISO string. If in the future, state is upcoming. */
+  /** Effective opensAt ISO string (piece or drop). If in the future, state is upcoming. */
   opensAt?: string | null;
   now?: number | Date;
 };
@@ -12,6 +12,25 @@ export type EditionInput = {
 function asMs(now?: number | Date): number {
   if (now == null) return Date.now();
   return typeof now === 'number' ? now : now.getTime();
+}
+
+/**
+ * A piece opens with its drop unless it has its own later date.
+ * Earlier-or-equal piece dates are ignored (a piece can never open before its drop).
+ */
+export function effectiveOpensAt(
+  pieceOpensAt?: string | null,
+  dropOpensAt?: string | null,
+): string | undefined {
+  const drop = dropOpensAt?.trim() || '';
+  const piece = pieceOpensAt?.trim() || '';
+  if (!piece) return drop || undefined;
+  if (!drop) return piece;
+  const pieceMs = Date.parse(piece);
+  const dropMs = Date.parse(drop);
+  if (Number.isNaN(pieceMs)) return drop;
+  if (Number.isNaN(dropMs)) return piece;
+  return pieceMs > dropMs ? piece : drop;
 }
 
 export function leftCount(variants: Pick<PieceVariant, 'quantityAvailable'>[]): number {

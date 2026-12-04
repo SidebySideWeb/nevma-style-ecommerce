@@ -76,6 +76,8 @@ type RawPiece = {
   cardStory?: string;
   cardPhoto?: Photo;
   gallery0?: Photo;
+  /** Effective open date from GROQ. */
+  opensAt?: string;
   drop?: { code?: string; name?: string; slug?: string; opensAt?: string } | null;
 };
 
@@ -141,7 +143,7 @@ function toCard(
   const handle = p.handle;
   const title = p.title;
   const number = p.number ?? 0;
-  const opensAt = p.drop?.opensAt;
+  const opensAt = p.opensAt || p.drop?.opensAt;
   const code = p.drop?.code || '';
   const c =
     commerce.get(handle) ||
@@ -211,7 +213,8 @@ function mapCategory(
   let coming: ComingPieceData | null = null;
   if (!featured && upcoming[0]) {
     const u = upcoming[0];
-    const opensAt = (raw.pieces || []).find((p) => p.handle === u.handle)?.drop?.opensAt;
+    const rawPiece = (raw.pieces || []).find((p) => p.handle === u.handle);
+    const opensAt = rawPiece?.opensAt || rawPiece?.drop?.opensAt;
     const day = opensAt ? formatDayMonth(opensAt) : '';
     coming = {
       title: u.title,
@@ -230,9 +233,10 @@ function mapCategory(
   const eyebrow = featured
     ? ui.category.piecesAvailable(cards.length, availableCount)
     : (() => {
-        const opensAt = upcoming[0]
-          ? (raw.pieces || []).find((p) => p.handle === upcoming[0]!.handle)?.drop?.opensAt
+        const rawPiece = upcoming[0]
+          ? (raw.pieces || []).find((p) => p.handle === upcoming[0]!.handle)
           : null;
+        const opensAt = rawPiece?.opensAt || rawPiece?.drop?.opensAt || null;
         const code = upcoming[0]?.dropCode || '';
         const day = opensAt ? formatDayMonth(opensAt) : formatDayMon(opensAt || '');
         return ui.category.arrives(day || '', code);

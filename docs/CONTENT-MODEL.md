@@ -19,12 +19,12 @@ Studio: `apps/studio` (Sanity 6.23.0). Validated: `sanity schema validate` 0 err
 | Type | ID pattern | Fields |
 |---|---|---|
 | `drop` | `drop-style-001` | code, name, slug, opensAt, collection (weak ref to the synced collection), shopifyCollectionHandle (until synced), summary (Home teaser), intro (italic allowed), pieces (ordered refs), definition band (word, pos, meaning, image), notes intro + notes (accordion), SEO |
-| `piece` | `piece-<handle>` | title, **product (weak ref to the synced Shopify product; warning if its handle differs)**, **handle (= Shopify handle, = URL)**, number (N°), drop, category, colour, swatch, otherColours, reference, cardStory, lead, body, facts, sizeGuide (unit, sizes, rows), care, editionText override, gallery (photo slots), cardPhoto, film, wearWith (photo + ≤ 2 pieces), phase1State, SEO |
+| `piece` | `piece-<handle>` | title, **product (weak ref to the synced Shopify product; warning if its handle differs)**, **handle (= Shopify handle, = URL)**, number (N°), drop, **opensAt (optional; only if later than the drop)**, category, colour, swatch, otherColours, reference, cardStory, lead, body, facts, sizeGuide (unit, sizes, rows), care, editionText override, gallery (photo slots), cardPhoto, film, wearWith (photo + ≤ 2 pieces), phase1State, SEO |
 | `category` | `category-<slug>` | name, slug, order, intro, comingText, SEO |
 | `product`, `productVariant`, `collection` | `shopifyProduct-<id>` … | **Written by Sanity Connect, read-only.** All data under `store` (title, slug = handle, status, isDeleted, priceRange, options, variants, metafields, shop.domain; variant: sku, price, option1–3, inventory.isAvailable). No stock quantities. Never created or edited by hand. |
 | `formSubmission` | `submission.<uuid>` | **Written by the site.** Notify-me, contact and newsletter requests (see COMMERCE.md §7). Staff set status and notes. |
 | `customerProfile` | `customer.<shopify id>` | **Written by the site.** Wishlist (weak refs to pieces) and drop-alert / Moments preferences per signed-in customer. |
-| `alertLog` | `alert.<kind>.<slug>` | **Written by the site.** One per alert sent (last piece, drop open), so nothing is sent twice. |
+| `alertLog` | `alert.<kind>.<slug>` | **Written by the site.** One per alert sent (last piece, drop open, piece open), so nothing is sent twice. |
 | `infoPage` | `info-<slug>` | title, slug (shipping, returns · terms, privacy, cookies), section (care/legal), order, meta, body (prose: paragraph, h3, bullets, italic/bold, links, notice box, table with optional button), SEO |
 
 ### `photo` object
@@ -39,6 +39,7 @@ State of a piece and every stock sentence (Shopify + drop date), drop eyebrows (
   title, "handle": coalesce(product->store.slug.current, handle.current), "shopify": product->store{status, isDeleted, gid}, number, colour, swatch, reference, cardStory, lead, body, facts, sizeGuide, care,
   "editionText": coalesce(editionText, *[_id == "siteSettings"][0].pieceDefaults.editionText),
   gallery[]{..., image{asset->{_id, url, metadata{dimensions, lqip}}, hotspot, crop}},
+  "opensAt": select(defined(opensAt) && opensAt > drop->opensAt => opensAt, drop->opensAt),
   drop->{code, name, "slug": slug.current, opensAt}, category->{name, "slug": slug.current},
   otherColours[]->{title, "handle": handle.current, swatch, colour},
   film, wearWith{photo, pieces[]->{title, "handle": handle.current, drop->{code, opensAt}, gallery[0], cardPhoto}},

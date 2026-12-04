@@ -20,6 +20,11 @@ describe('form API handlers', () => {
   const sendEmail = vi.fn(async () => ({ id: 'mail_1', skipped: false }));
   const verifyTurnstile = vi.fn(async () => true);
   const lookupDrop = vi.fn(async () => ({ code: 'STYLE 002', name: 'Winter' }));
+  const lookupPiece = vi.fn(async () => ({
+    title: 'Definition Tee · Bone',
+    handle: 'definition-tee-bone',
+    opensAt: '2026-11-15T18:00:00Z',
+  }));
 
   const deps = {
     rateLimit: (ip: string, route: string, opts?: { limit?: number; windowMs?: number }) =>
@@ -30,6 +35,7 @@ describe('form API handlers', () => {
     isMock: () => false,
     careTo: () => 'care@nevma.test',
     lookupDrop,
+    lookupPiece,
   };
 
   beforeEach(() => {
@@ -54,6 +60,33 @@ describe('form API handlers', () => {
       expect.objectContaining({ form: 'notify', email: 'alex@example.com', dropId: 'drop.style-002' }),
     );
     expect(sendEmail).toHaveBeenCalledOnce();
+  });
+
+  it('notify: pieceId alone emails piece confirm', async () => {
+    const res = await handleNotify(
+      jsonRequest('/api/notify', {
+        email: 'Alex@Example.com',
+        pieceId: 'piece-definition-tee-bone',
+        pieceHandle: 'definition-tee-bone',
+        turnstileToken: 'tok',
+      }),
+      deps,
+    );
+    expect(res.status).toBe(200);
+    expect(createSubmission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        form: 'notify',
+        pieceId: 'piece-definition-tee-bone',
+        dropId: undefined,
+      }),
+    );
+    expect(lookupPiece).toHaveBeenCalledWith('piece-definition-tee-bone');
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'alex@example.com',
+        subject: expect.stringContaining('Definition Tee · Bone'),
+      }),
+    );
   });
 
   it('notify: invalid email', async () => {

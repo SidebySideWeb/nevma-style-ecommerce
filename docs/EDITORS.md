@@ -205,9 +205,21 @@ A **piece** is the editorial document for one colourway. It must link to the Sho
 
 | Site shows | When |
 | --- | --- |
-| Coming, no price, notify | Before `drop.opensAt`, **or** product not on Headless |
-| Price + Add to bag | Product on Headless **and** drop has opened **and** stock &gt; 0 |
+| Coming, no price, notify | Before the piece’s effective open date (`piece.opensAt` if later than the drop, else `drop.opensAt`), **or** product not on Headless |
+| Price + Add to bag | Product on Headless **and** effective open date has passed **and** stock &gt; 0 |
 | Last piece / sold out | From live Shopify quantities |
+
+### 6.4 Schedule a piece later than its drop
+
+Use this when the drop is already open (or will open) but one colourway should wait.
+
+1. Open the **Piece** in Studio.
+2. Set **Opens (only if later than the drop)** to a datetime **after** the drop’s `opensAt`. Leave it empty to open with the drop. A warning appears if the date is not later (it has no effect).
+3. Keep the Shopify product **off Headless** until that time (same discipline as a drop).
+4. Publish. The piece page shows the countdown + notify form; add-to-bag is refused even if Shopify is published early.
+5. At that time: publish to Headless. Within ~5 minutes the cron emails piece notify sign-ups once and removes the requests.
+
+Checklist: drop open → piece `opensAt` later → Headless off until then → after open, buy box + one “is open” email.
 
 ---
 

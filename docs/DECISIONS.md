@@ -17,6 +17,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 15 Nov: weekly backups cover **Sanity only** (encrypted → Cloudflare R2). Shopify is left out for now; Sanity Connect product copies are read-only, so a Sanity restore does not replace Shopify data. Retention is R2 lifecycle rules, not workflow deletes. See [BACKUPS](./BACKUPS.md).
 - DECIDED 15 Nov (user): design fidelity is **not** a CI gate. Run `pnpm test:fidelity` locally when touching designed pages; CI keeps check / unit / build only.
 - DECIDED 16 Nov: Montserrat uses `font-display: block` (and `fonts.css` is linked early in `Base.astro`) so large `.s-disp` titles don’t flash a heavier fallback for ~1 s. Nunito stays `swap`.
+- DECIDED 4 Dec (prompt 19): a piece may open later than its drop via optional Sanity `piece.opensAt` (later than `drop.opensAt` only). Effective date drives edition state, countdown, notify (`pieceId` when the drop is already open), cart/checkout refusal, and a `piece-open` cron email. Shopify Headless publish time stays the editor’s job; the site still refuses early adds.
 
 
 ## Proposed in this kit
@@ -26,7 +27,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 4. **Routes:** `/drops/<slug>`, `/pieces/<handle>`, `/pieces` (filters `?filter=available|coming|sold-out`, `?view=gallery`), `/categories/<slug>`, `/bag`, `/account/sign-in`, `/account`, `/account/orders|addresses|profile`, `/wishlist`, `/story`, `/client-care/<slug>`, `/legal/<slug>`. Tabs and filters are real URLs (work without JS, linkable).
 5. **One colourway = one Shopify product = one Sanity piece.** The piece references the product synced by Sanity Connect (and keeps the handle for URLs and pre-launch pages). Size is the only option. A separate `piece` document (instead of editorial fields on the synced product) keeps the seed, coming pieces not yet in Shopify, and the fidelity fixtures independent of Shopify IDs.
 6. **Edition rules and every stock sentence** in one tested module (COMMERCE.md §4). Edition size from a product metafield, default 5.
-7. **Drop timing** by Shopify scheduled publishing to the Headless channel at `drop.opensAt`; Sanity holds the same date.
+7. **Drop timing** by Shopify scheduled publishing to the Headless channel at `drop.opensAt`; Sanity holds the same date. Optional `piece.opensAt` may be later than the drop (never earlier); effective date = `piece.opensAt ?? drop.opensAt` with the later-only rule. Notify and “is open” email can be per piece (`alert.piece-open.<handle>`).
 8. **One per customer** enforced in our cart only (quantity 1, second size replaces the first). Inside Shopify checkout it is not enforced on Basic; Terms allow cancelling extras.
 9. **Sold while in bag:** lines re-checked on every bag render and before checkout; unavailable lines are removed from the Shopify cart and shown once as in the design.
 10. **Accounts:** Shopify new customer accounts via the Customer Account API (PKCE). Our sign-in page collects the email and hands it to Shopify's hosted code page (`login_hint`); the designed code step is Shopify's page, branded.

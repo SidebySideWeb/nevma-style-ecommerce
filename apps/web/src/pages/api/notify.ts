@@ -16,5 +16,27 @@ export const POST: APIRoute = async ({ request }) => {
         return null;
       }
     },
+    lookupPiece: async (pieceId) => {
+      if (isCommerceMock()) return null;
+      try {
+        return await sanityFetch<{
+          title: string;
+          handle: string;
+          opensAt: string | null;
+        } | null>(
+          `*[_type == "piece" && _id == $id][0]{
+            title,
+            "handle": coalesce(product->store.slug.current, handle.current),
+            "opensAt": select(
+              defined(opensAt) && defined(drop->opensAt) && opensAt > drop->opensAt => opensAt,
+              drop->opensAt
+            )
+          }`,
+          { id: pieceId },
+        );
+      } catch {
+        return null;
+      }
+    },
   });
 };

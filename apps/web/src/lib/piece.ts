@@ -106,7 +106,7 @@ export type PiecePageData = {
   notify: null | {
     label: string;
     button: string;
-    dropId: string;
+    dropId?: string;
     pieceId?: string;
     success: string;
   };
@@ -165,11 +165,14 @@ type RawPiece = {
     videoUrl?: string;
     captionsUrl?: string;
   } | null;
+  /** Effective open date from GROQ (piece later date or drop). */
+  opensAt?: string;
   wearWith?: {
     photo?: Photo;
     pieces?: {
       title?: string;
       handle?: string;
+      opensAt?: string;
       drop?: { code?: string; opensAt?: string };
       gallery0?: Photo;
       cardPhoto?: Photo;
@@ -255,7 +258,8 @@ function mapWearCards(
           editionSize: 5,
           variants: [],
         } satisfies PieceCommerce);
-      const edition = describeEdition(c, p.drop?.opensAt, now);
+      const opensAt = p.opensAt || p.drop?.opensAt;
+      const edition = describeEdition(c, opensAt, now);
       const upcoming = edition.state === 'upcoming';
       const photo = p.cardPhoto || p.gallery0 || null;
       const hasImg = Boolean(photo?.image?.asset?._id || photo?.image?.asset?.url);
@@ -266,7 +270,7 @@ function mapWearCards(
         photo,
         toneBg: toneBg(photo),
         left: upcoming
-          ? formatDayMonth(p.drop?.opensAt || '')
+          ? formatDayMonth(opensAt || '')
           : c.price
             ? formatSitePrice(c.price.amount, c.price.currency)
             : '',
@@ -285,10 +289,11 @@ function mapPiece(
   const p = raw.piece;
   if (!p?.title || !p.handle || !p.drop?.code || !p.drop.opensAt) return null;
 
-  const opensAt = p.drop.opensAt;
+  const opensAt = p.opensAt || p.drop.opensAt;
   const edition = describeEdition(commerce, opensAt, now);
   const upcoming = edition.state === 'upcoming';
   const soldOut = edition.state === 'sold-out';
+  const dropStillClosed = Date.parse(p.drop.opensAt) > now;
   const defaults = raw.defaults?.pieceDefaults;
   const next = raw.nextDrop;
 
@@ -348,15 +353,18 @@ function mapPiece(
     } as Photo);
   }
 
-  const notifyDrop = upcoming
-    ? { id: p.drop._id || '', code: p.drop.code }
+  /** Whole drop still closed → dropId; drop open but piece upcoming → pieceId only. */
+  const notifyTarget = upcoming
+    ? dropStillClosed
+      ? { dropId: p.drop._id || '', pieceId: undefined as string | undefined, code: p.drop.code }
+      : { dropId: undefined as string | undefined, pieceId: p._id, code: p.drop.code }
     : soldOut && next?.code
-      ? { id: next._id || '', code: next.code }
+      ? { dropId: next._id || '', pieceId: undefined as string | undefined, code: next.code }
       : null;
 
   const pieceDone = (raw.defaults?.notify?.pieceDone || '').replace(
     '{drop}',
-    notifyDrop?.code || next?.code || p.drop.code,
+    notifyTarget?.code || next?.code || p.drop.code,
   );
 
   const cd = upcoming ? countdownParts(opensAt, now) : null;
@@ -443,14 +451,14 @@ function mapPiece(
           ? { label: s.link.label, href: s.link.href }
           : null,
       })),
-    notify: notifyDrop
+    notify: notifyTarget
       ? {
           label: upcoming ? ui.product.emailWhenOpens : ui.product.hearFirst,
           button: upcoming
             ? ui.product.notifyMe
-            : ui.product.notifyMeOf(notifyDrop.code),
-          dropId: notifyDrop.id,
-          pieceId: upcoming ? p._id : undefined,
+            : ui.product.notifyMeOf(notifyTarget.code),
+          dropId: notifyTarget.dropId,
+          pieceId: notifyTarget.pieceId,
           success: pieceDone,
         }
       : null,

@@ -38,9 +38,10 @@ Batch for lists with `nodes(ids:)` or `products(query: "handle:a OR handle:b")`.
 
 ## 4. Edition states and wording (one module: `src/lib/commerce/edition.ts`, unit-tested)
 `left = Σ variant.quantityAvailable` (never negative) · `size = edition_size ?? 5`.
+Effective open date: `effectiveOpensAt(piece) = piece.opensAt` only when it is **later** than `drop.opensAt`; otherwise the drop date. A piece can never open before its drop. Pass that date into `describeEdition` / meters / tags everywhere (piece, drop cards, home, `/pieces`, bag). The drop’s own countdown and “open” state stay on `drop.opensAt`.
 | State | Rule | Meter | Card tag | Stock sentence (piece page) | Short (cards, lists) |
 |---|---|---|---|---|---|
-| upcoming | product not published or drop.opensAt in the future | 5 dashed pips | COMING | "Edition of 5" | "Edition of 5 · coming" |
+| upcoming | product not published or effective opensAt in the future | 5 dashed pips | COMING | "Edition of 5" | "Edition of 5 · coming" |
 | available | left ≥ 2 | left filled | "3 OF 5 LEFT" | "3 of 5 left" | "3 of 5 left" |
 | last-piece | left = 1 | 1 filled | LAST PIECE | "Last piece of five" | "Last piece" |
 | sold-out | left = 0 | 0 filled | SOLD OUT (bone) | "Sold out" | "Sold out" |
@@ -67,10 +68,11 @@ Prices: whole euros without decimals on the site ("€85"); order totals with de
 No separate database. The site writes these documents with `SANITY_WRITE_TOKEN` (never sent to the browser). IDs contain a "." so they are private even if the dataset were public. They appear in the Studio under **Requests and customers**; the revalidate webhook ignores them.
 - `formSubmission` (`submission.<uuid>`): `form` = notify | contact | newsletter, email, name, topic, orderNumber, reference, message, drop/piece (weak refs), letterOptIn, status (contact: new → replied; notify: waiting → sent), createdAt, sentAt, internalNote (staff).
 - `customerProfile` (`customer.<numeric Shopify customer id>`): customerId, email, wishlist [{piece (weak ref), addedAt}], prefs {dropAlerts, moments}, updatedAt. Created on first sign-in or first save. Orders, addresses and names stay in Shopify.
-- `alertLog` (`alert.last-piece.<handle>`, `alert.drop-open.<drop slug>`): kind, piece/drop, recipients, sentAt — guarantees each alert goes out once (create with `createIfNotExists` before sending).
+- `alertLog` (`alert.last-piece.<handle>`, `alert.drop-open.<drop slug>`, `alert.piece-open.<handle>`): kind, piece/drop, recipients, sentAt — guarantees each alert goes out once (create with `createIfNotExists` before sending).
 Writes are small mutations (create, patch with `setIfMissing` + `insert`/`unset` for the wishlist, delete). Duplicates are prevented by deterministic IDs where possible (`submission.notify.<sha256(email|drop|piece)>`).
 Jobs (Vercel cron → `/api/cron/*` with `CRON_SECRET`):
-- **drop-open**: when a drop has opened, email each `notify` submission for it (and its pieces) once, write the alert log, then **delete** those submissions ("We email you once, then delete the request").
+- **drop-open**: when a drop has opened, email each `notify` submission for it and for pieces whose effective date has passed; skip (and keep) subscriptions for pieces that open later. Write the alert log, then **delete** those submissions ("We email you once, then delete the request").
+- **piece-open** (same cron): pieces with notify subscriptions whose effective date has passed, and whose live edition is `available` or `last-piece`, get one “is open” email; then delete those submissions. If Shopify is still unpublished, wait for the next run.
 - **retention**: delete contact submissions older than 24 months and newsletter submissions when someone unsubscribes.
 - **wishlist-alerts** (fallback; the inventory webhook does it immediately): pieces at 1 left → email customers whose wishlist holds them, once per piece.
 - The letter preference is Shopify email marketing consent (Q6); drop alerts and Moments live in `customerProfile.prefs`.

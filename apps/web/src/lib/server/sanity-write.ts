@@ -21,7 +21,7 @@ export type SubmissionInput = {
 
 export type CustomerPrefs = { dropAlerts?: boolean; moments?: boolean };
 
-export type AlertKind = 'last-piece' | 'drop-open';
+export type AlertKind = 'last-piece' | 'drop-open' | 'piece-open';
 
 let clientOverride: SanityClient | null | undefined;
 
