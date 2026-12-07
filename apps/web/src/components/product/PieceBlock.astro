@@ -248,7 +248,12 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
             <input type="text" name="company" class="s-vh" tabindex="-1" autocomplete="off" aria-hidden="true" style="background: transparent; border: 0; color: transparent" />
             {
               turnstileSiteKey ? (
-                <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-size="invisible" style="display: none" />
+                <div
+                  class="cf-turnstile"
+                  data-sitekey={turnstileSiteKey}
+                  data-size="invisible"
+                  data-fidelity-ignore
+                />
               ) : null
             }
             <button type="submit" class="s-btn s-btn-p" style="width: 100%">{p.notify.button}</button>

@@ -15,7 +15,9 @@ import pageLegal from '../styles/page-legal.css?url';
 import { ui } from '../content/ui';
 import CookieConsent from '../components/chrome/CookieConsent.astro';
 import { absoluteUrl } from '../lib/seo';
+import { serverEnv } from '../lib/server/env';
 
+const turnstileSiteKey = serverEnv('PUBLIC_TURNSTILE_SITE_KEY');
 
 interface Props {
   title: string;
@@ -112,6 +114,15 @@ const jsonLdBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     {/* @font-face early (not buried in a late component CSS chunk) so preloads can apply. */}
     <link rel="stylesheet" href={fontsHref} />
     <link rel="stylesheet" href={pageHref} />
+    {
+      turnstileSiteKey ? (
+        <script
+          src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+          async
+          defer
+        />
+      ) : null
+    }
   </head>
   <body>
     <div
