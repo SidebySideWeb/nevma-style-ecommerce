@@ -38,6 +38,8 @@ export type FormHandlerDeps = {
   lookupPiece: (
     pieceId: string,
   ) => Promise<{ title: string; handle: string; opensAt: string | null } | null>;
+  /** Fallback when the form omitted pieceId (cached markup). */
+  resolvePieceId: (handle: string) => Promise<string | null>;
 };
 
 const defaultDeps: FormHandlerDeps = {
@@ -49,6 +51,7 @@ const defaultDeps: FormHandlerDeps = {
   careTo: () => serverEnv('CLIENT_CARE_TO'),
   lookupDrop: async () => null,
   lookupPiece: async () => null,
+  resolvePieceId: async () => null,
 };
 
 async function requireHuman(
@@ -80,28 +83,42 @@ export async function handleNotify(
   }
 
   const data = parsed.data;
+  let dropId = data.dropId?.trim() || undefined;
+  let pieceId = data.pieceId?.trim() || undefined;
+  if (!dropId && !pieceId) {
+    const handle = data.pieceHandle?.trim();
+    if (handle) pieceId = (await deps.resolvePieceId(handle)) || undefined;
+  }
+  if (!dropId && !pieceId) {
+    return formError(request, 'missing_target', 400, '/');
+  }
+
   await deps.createSubmission({
     form: 'notify',
     email: data.email,
-    dropId: data.dropId || undefined,
-    pieceId: data.pieceId || undefined,
+    dropId,
+    pieceId,
     letterOptIn: truthyFlag(data.letterOptIn),
   });
 
-  if (data.dropId) {
-    const drop = await deps.lookupDrop(data.dropId);
+  const logMailFail = (err: unknown) => {
+    console.error('[notify] email failed', err instanceof Error ? err.message : err);
+  };
+
+  if (dropId) {
+    const drop = await deps.lookupDrop(dropId);
     if (drop) {
       const mail = renderNotifyConfirm(drop.code, drop.name);
-      await deps.sendEmail({ to: data.email, ...mail }).catch(() => null);
+      await deps.sendEmail({ to: data.email, ...mail }).catch(logMailFail);
     }
-  } else if (data.pieceId) {
-    const piece = await deps.lookupPiece(data.pieceId);
+  } else if (pieceId) {
+    const piece = await deps.lookupPiece(pieceId);
     if (piece?.title) {
       const dayAtTime = piece.opensAt
         ? formatOpensDayAtTime(piece.opensAt)
         : 'when it opens';
       const mail = renderPieceNotifyConfirm(piece.title, dayAtTime);
-      await deps.sendEmail({ to: data.email, ...mail }).catch(() => null);
+      await deps.sendEmail({ to: data.email, ...mail }).catch(logMailFail);
     }
   }
 

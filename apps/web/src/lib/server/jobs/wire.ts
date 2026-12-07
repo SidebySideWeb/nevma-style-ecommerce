@@ -65,11 +65,16 @@ export async function executeDropsJob(now = new Date()) {
     },
     listOpeningPieces: async (nowIso) => {
       if (isCommerceMock()) return [];
+      // Notify subscribers, or any piece that opened in the last 15 minutes (purge ISR).
+      const since = new Date(Date.parse(nowIso) - 15 * 60_000).toISOString();
       return sanityFetch<OpeningPiece[]>(
         `*[
           _type == "piece" &&
-          count(*[_type == "formSubmission" && form == "notify" && piece._ref == ^._id]) > 0 &&
-          ${effectiveOpensAtExpr} <= $now
+          ${effectiveOpensAtExpr} <= $now &&
+          (
+            count(*[_type == "formSubmission" && form == "notify" && piece._ref == ^._id]) > 0 ||
+            ${effectiveOpensAtExpr} > $since
+          )
         ]{
           _id,
           title,
@@ -77,7 +82,7 @@ export async function executeDropsJob(now = new Date()) {
           "opensAt": ${effectiveOpensAtExpr},
           "dropSlug": drop->slug.current
         }`,
-        { now: nowIso },
+        { now: nowIso, since },
       );
     },
     listPieceNotifySubs: async (pieceId) => {

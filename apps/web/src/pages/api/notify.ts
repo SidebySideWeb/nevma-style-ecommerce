@@ -38,5 +38,19 @@ export const POST: APIRoute = async ({ request }) => {
         return null;
       }
     },
+    resolvePieceId: async (handle) => {
+      if (isCommerceMock()) return null;
+      try {
+        return await sanityFetch<string | null>(
+          `*[
+            _type == "piece" &&
+            coalesce(product->store.slug.current, handle.current) == $handle
+          ][0]._id`,
+          { handle },
+        );
+      } catch {
+        return null;
+      }
+    },
   });
 };

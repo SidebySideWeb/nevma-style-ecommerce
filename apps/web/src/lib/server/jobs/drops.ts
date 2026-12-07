@@ -82,9 +82,15 @@ export async function runDropsJob(deps: DropsJobDeps): Promise<DropsJobResult> {
     const url = `${deps.siteUrl.replace(/\/$/, '')}/drops/${drop.slug}`;
     const mail = renderDropOpen(drop.code, drop.name, url);
 
-    for (const email of emails) {
-      await deps.sendEmail({ to: email, ...mail });
-      result.emailed += 1;
+    try {
+      for (const email of emails) {
+        await deps.sendEmail({ to: email, ...mail });
+        result.emailed += 1;
+      }
+    } catch (err) {
+      // Allow the next cron to retry if Resend was misconfigured.
+      await deps.deleteByIds([`alert.drop-open.${drop.slug}`]);
+      throw err;
     }
 
     const ids = subs.map((s) => s._id);
@@ -122,9 +128,14 @@ export async function runDropsJob(deps: DropsJobDeps): Promise<DropsJobResult> {
     const url = `${deps.siteUrl.replace(/\/$/, '')}/pieces/${piece.handle}`;
     const mail = renderPieceOpen(piece.title, url);
 
-    for (const email of emails) {
-      await deps.sendEmail({ to: email, ...mail });
-      result.emailed += 1;
+    try {
+      for (const email of emails) {
+        await deps.sendEmail({ to: email, ...mail });
+        result.emailed += 1;
+      }
+    } catch (err) {
+      await deps.deleteByIds([`alert.piece-open.${piece.handle}`]);
+      throw err;
     }
 
     const ids = subs.map((s) => s._id);

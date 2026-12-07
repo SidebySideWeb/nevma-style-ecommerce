@@ -116,7 +116,11 @@ export const dropQuery = `{
 /** `/pieces/<handle>` — defaults coalesced from siteSettings. */
 export const pieceQuery = `{
   "chrome": ${chromeQuery},
-  "piece": *[_type == "piece" && handle.current == $handle][0]{
+  "piece": *[
+    _type == "piece" &&
+    coalesce(product->store.slug.current, handle.current) == $handle
+  ][0]{
+    _id,
     title,
     "handle": coalesce(product->store.slug.current, handle.current),
     "shopify": product->store{status, isDeleted, gid, "handle": slug.current},

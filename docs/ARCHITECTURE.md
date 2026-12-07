@@ -36,7 +36,7 @@ nevma-style/                 pnpm workspace (pnpm 10, Node 22)
 A piece in Sanity references its synced Shopify product (`piece.product` → `shopifyProduct-<id>`) and carries the same handle (`piece.handle`, which is also the URL and lets a page be built before the product exists). One colourway = one piece = one Shopify product with a Size option.
 
 ## Rendering
-- Astro `output: 'server'` on Vercel with ISR for editorial routes (Home, drop, piece, all pieces, category, story, client care, legal). Sanity webhook → `/api/revalidate` → on-demand revalidation of the affected paths (see DEPLOY.md).
+- Astro `output: 'server'` on Vercel with ISR for editorial routes (Home, drop, all pieces, category, story, client care, legal). Piece detail (`/pieces/<handle>`) is excluded from ISR so opensAt / sold-out shells flip without a hard refresh. Sanity webhook → `/api/revalidate` → on-demand revalidation of the affected paths (see DEPLOY.md).
 - Commerce parts are **server islands** (`server:defer`) with `Cache-Control: s-maxage=15, stale-while-revalidate=30` (stock) or `private, no-store` (bag, account): price + meter + stock line + size chips + buy button; home/drop/category/pieces meters; header bag/wishlist counts. Fallbacks reserve the exact designed size.
 - Account, wishlist and bag pages: on-demand, `private, no-store`.
 - Product changes in Shopify → Sanity Connect updates the synced `product` document → the Sanity webhook → `/api/revalidate` (piece, drop, category, `/pieces`, `/`). Stock changes are not synced by Sanity Connect, so a Shopify `inventory_levels/update` webhook → `/api/shopify/webhook` revalidates the piece and triggers last-piece wishlist alerts.

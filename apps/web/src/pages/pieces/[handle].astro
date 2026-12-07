@@ -37,6 +37,13 @@ if (!piece) {
   return new Response(null, { status: 404, statusText: 'Not Found' });
 }
 
+// Upcoming pages must not stick in ISR: when opensAt passes, the next load needs buy UI.
+if (piece.upcoming) {
+  Astro.response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+  Astro.response.headers.set('CDN-Cache-Control', 'no-store');
+  Astro.response.headers.set('Vercel-CDN-Cache-Control', 'no-store');
+}
+
 const turnstileSiteKey = serverEnv('PUBLIC_TURNSTILE_SITE_KEY');
 const title = piece.seo.title || chrome.seo.title || `NEVMA Style - ${piece.title}`;
 const description =

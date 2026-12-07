@@ -48,6 +48,8 @@ const revalidateSecret = env('SANITY_REVALIDATE_SECRET');
 const isrExclude = [
   '/bag',
   '/wishlist',
+  // Piece detail: opensAt / sold-out shell must not stick past the open instant.
+  /^\/pieces\/.+/,
   /^\/account(?:\/.*)?$/,
   /^\/api\/.+/,
   /^\/_server-islands\/.+/,

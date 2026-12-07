@@ -49,7 +49,8 @@ export async function sendEmail(
   });
 
   if (!res.ok) {
-    throw new Error(`Resend error ${res.status}`);
+    const detail = await res.text().catch(() => '');
+    throw new Error(`Resend error ${res.status}${detail ? `: ${detail.slice(0, 300)}` : ''}`);
   }
   const data = (await res.json()) as { id?: string };
   return { id: data.id ?? null, skipped: false };

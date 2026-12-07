@@ -18,6 +18,8 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 15 Nov (user): design fidelity is **not** a CI gate. Run `pnpm test:fidelity` locally when touching designed pages; CI keeps check / unit / build only.
 - DECIDED 16 Nov: Montserrat uses `font-display: block` (and `fonts.css` is linked early in `Base.astro`) so large `.s-disp` titles don’t flash a heavier fallback for ~1 s. Nunito stays `swap`.
 - DECIDED 4 Dec (prompt 19): a piece may open later than its drop via optional Sanity `piece.opensAt` (later than `drop.opensAt` only). Effective date drives edition state, countdown, notify (`pieceId` when the drop is already open), cart/checkout refusal, and a `piece-open` cron email. Shopify Headless publish time stays the editor’s job; the site still refuses early adds.
+- DECIDED 7 Dec: piece detail routes are excluded from Vercel ISR (opensAt / sold-out shell must flip without a hard refresh). Upcoming responses also send `no-store`. When a countdown hits zero the tab calls `/api/open-refresh` then reloads once; the drops cron revalidates pieces that opened in the last 15 minutes for listing pages and other tabs.
+- DECIDED 7 Dec: piece GROQ must return `_id` so piece-level notify forms post `pieceId` (drop already open). Orphan notify docs without drop/piece never get confirm or open mail. `/api/notify` also resolves `pieceHandle` when the hidden id is missing, and refuses empty targets.
 
 
 ## Proposed in this kit

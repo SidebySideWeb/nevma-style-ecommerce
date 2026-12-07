@@ -89,6 +89,35 @@ describe('form API handlers', () => {
     );
   });
 
+  it('notify: resolves pieceId from pieceHandle when hidden id was missing', async () => {
+    const resolvePieceId = vi.fn(async () => 'piece-definition-tee-white');
+    const res = await handleNotify(
+      jsonRequest('/api/notify', {
+        email: 'Alex@Example.com',
+        pieceHandle: 'definition-tee-white',
+        turnstileToken: 'tok',
+      }),
+      { ...deps, resolvePieceId },
+    );
+    expect(res.status).toBe(200);
+    expect(resolvePieceId).toHaveBeenCalledWith('definition-tee-white');
+    expect(createSubmission).toHaveBeenCalledWith(
+      expect.objectContaining({ pieceId: 'piece-definition-tee-white' }),
+    );
+  });
+
+  it('notify: rejects when neither drop nor piece can be resolved', async () => {
+    const res = await handleNotify(
+      jsonRequest('/api/notify', {
+        email: 'Alex@Example.com',
+        turnstileToken: 'tok',
+      }),
+      deps,
+    );
+    expect(res.status).toBe(400);
+    expect(createSubmission).not.toHaveBeenCalled();
+  });
+
   it('notify: invalid email', async () => {
     const res = await handleNotify(jsonRequest('/api/notify', { email: 'not-an-email' }), deps);
     expect(res.status).toBe(400);
