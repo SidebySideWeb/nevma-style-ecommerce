@@ -83,7 +83,7 @@ export async function handleNotify(
   }
 
   const data = parsed.data;
-  let dropId = data.dropId?.trim() || undefined;
+  const dropId = data.dropId?.trim() || undefined;
   let pieceId = data.pieceId?.trim() || undefined;
   if (!dropId && !pieceId) {
     const handle = data.pieceHandle?.trim();

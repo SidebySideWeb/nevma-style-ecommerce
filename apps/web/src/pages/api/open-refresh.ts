@@ -7,13 +7,13 @@ import { purgePaths } from '../../lib/server/revalidate';
  * No secret — only paths whose open time has passed are purged.
  */
 export const POST: APIRoute = async ({ request }) => {
-  let path = '';
+  let body: { path?: string };
   try {
-    const body = (await request.json()) as { path?: string };
-    path = String(body.path || '').split('?')[0].split('#')[0];
+    body = (await request.json()) as { path?: string };
   } catch {
     return Response.json({ ok: false, error: 'invalid_json' }, { status: 400 });
   }
+  const path = String(body.path || '').split('?')[0].split('#')[0];
 
   if (path === '/' || path === '') {
     await purgePaths(['/', '/pieces']);
