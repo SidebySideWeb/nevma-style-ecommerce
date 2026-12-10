@@ -54,7 +54,15 @@ export const homePage = defineType({
       defineField({ name: 'intro', type: 'text', rows: 3 }),
       defineField({ name: 'statSuffix', type: 'string', initialValue: 'numbered pieces left in this drop' }),
       defineField({ name: 'primaryLabel', type: 'string' }), defineField({ name: 'secondaryLabel', type: 'string' }),
-      defineField({ name: 'piece', type: 'reference', to: [{ type: 'piece' }], title: 'Hero piece' }), defineField({ name: 'photo', type: 'photo', title: 'Hero photo (optional, else the piece photo)' }) ] }),
+      defineField({
+        name: 'piece',
+        type: 'reference',
+        to: [{ type: 'piece' }],
+        weak: true,
+        title: 'Hero piece',
+      }),
+      defineField({ name: 'photo', type: 'photo', title: 'Hero photo (optional, else the piece photo)' }),
+    ] }),
     defineField({ name: 'pieces', type: 'object', group: 'pieces', fields: [defineField({ name: 'title', type: 'string' }), defineField({ name: 'linkLabel', type: 'string' })] }),
     defineField({ name: 'next', type: 'object', group: 'next', fields: [
       defineField({ name: 'drop', type: 'reference', to: [{ type: 'drop' }] }), defineField({ name: 'background', type: 'photo' }),

@@ -158,8 +158,8 @@ After stock or publish changes, wait about a minute and refresh the piece page. 
 
 1. Prefer: set all variant quantities to **0**, and/or remove from **Headless** (site shows sold out / not buyable).
 2. Keep the Shopify product for order history.
-3. In Sanity, keep the piece for archive copy, or unpublish it from public lists.
-4. Avoid hard-deleting products that already have orders.
+3. In Sanity, unpublish or delete the **Piece** (refs from Drop / other colourways / wear-with / Home hero are **weak**, so they do not block delete). Clear stale entries from those lists when you tidy up.
+4. Avoid hard-deleting Shopify products that already have orders. Synced `product` docs are owned by Sanity Connect — do not delete those by hand.
 
 ---
 
@@ -200,6 +200,12 @@ A **piece** is the editorial document for one colourway. It must link to the Sho
 | Price / stock / Headless | Shopify product (§5.2) |
 | Category chip membership | Sanity piece → Category field |
 | Drop membership (editorial list) | Sanity Drop → Pieces array **and** Shopify collection |
+
+### 6.2b Unpublish or delete a piece
+
+1. Unpublish or delete the **Piece** in Studio (allowed even while it still appears on a Drop list).
+2. Open the **Drop** → remove it from **Pieces** (and clear Other colourways / Wear with / Home hero if listed).
+3. In Shopify: remove from Headless and/or zero stock (§5.3). Do not delete the Connect `product` document.
 
 ### 6.3 Coming vs buyable (automatic)
 
