@@ -255,5 +255,9 @@ export async function headerCounts(cookieHeader: string | null): Promise<{
   return { bag, wishlist };
 }
 
-/** Design chrome counts used as island fallbacks (exact size). */
-export const HEADER_FALLBACK_COUNTS = { bag: 1, wishlist: 2 } as const;
+/**
+ * Island fallbacks while BagCount / WishlistCount resolve.
+ * Bag stays at 0 (no .s-count) so colourway navigations don’t flash a fake “1 in bag”.
+ * Fidelity waits for islands; fixture bag:1 is applied in headerCounts when needed.
+ */
+export const HEADER_FALLBACK_COUNTS = { bag: 0, wishlist: 2 } as const;

@@ -124,7 +124,11 @@ const menuLinks = [...mainNav, ...menuExtra];
             ><path d="M5 8h14l-1 12H6z"></path><path
               d="M9 8V6.5a3 3 0 0 1 6 0V8"
               stroke-linecap="round"></path></svg
-          ><span class="s-count" aria-hidden="true">{HEADER_FALLBACK_COUNTS.bag}</span></a
+          >{
+            HEADER_FALLBACK_COUNTS.bag > 0 ? (
+              <span class="s-count" aria-hidden="true">{HEADER_FALLBACK_COUNTS.bag}</span>
+            ) : null
+          }</a
         >
       </BagCount>
     </div>
