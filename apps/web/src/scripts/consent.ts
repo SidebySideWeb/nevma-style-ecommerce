@@ -24,6 +24,8 @@ function loadAnalytics() {
   s.dataset.nvAnalytics = '1';
   s.defer = true;
   s.src = '/_vercel/insights/script.js';
+  // If Web Analytics is not enabled on the Vercel project, the route 404s as HTML.
+  s.onerror = () => s.remove();
   document.head.appendChild(s);
 }
 

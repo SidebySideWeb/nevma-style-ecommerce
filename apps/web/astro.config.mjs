@@ -65,6 +65,7 @@ export default defineConfig({
   // cannot paint over footer screenshots.
   devToolbar: { enabled: false },
   adapter: vercel({
+    webAnalytics: { enabled: true },
     isr: {
       ...(revalidateSecret ? { bypassToken: revalidateSecret } : {}),
       exclude: isrExclude,
