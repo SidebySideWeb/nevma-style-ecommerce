@@ -48,8 +48,9 @@ export async function purgePaths(
     unique.map(async (path) => {
       const url = `${origin}${path.startsWith('/') ? path : `/${path}`}`;
       try {
+        // GET (not HEAD): Astro/Vercel ISR rebuild is more reliable on a full request.
         await fetchImpl(url, {
-          method: 'HEAD',
+          method: 'GET',
           headers: { 'x-prerender-revalidate': token },
         });
       } catch {
@@ -147,7 +148,9 @@ export async function pathsForSanityDoc(body: SanityHookBody): Promise<string[]>
       return paths;
     }
     case 'category':
-      return slug ? [`/categories/${slug}`] : [];
+      return slug
+        ? [`/categories/${slug}`, '/pieces', '/']
+        : ['/pieces', '/'];
     case 'infoPage': {
       if (!slug) return FULL_SITE_PATHS.filter((p) => p.startsWith('/client-care') || p.startsWith('/legal'));
       // section unknown without a fetch — purge both namespaces for the slug.

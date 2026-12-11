@@ -20,6 +20,8 @@ describe('pathsForSanityDoc', () => {
     );
     expect(await pathsForSanityDoc({ _type: 'category', slug: 'tees' })).toEqual([
       '/categories/tees',
+      '/pieces',
+      '/',
     ]);
     expect(await pathsForSanityDoc({ _type: 'infoPage', slug: 'privacy' })).toEqual([
       '/client-care/privacy',

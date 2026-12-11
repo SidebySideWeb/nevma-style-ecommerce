@@ -32,7 +32,16 @@ Day-to-day guide for editors: categories, products, drops, and **orders** end to
 | **Customers** | […/customers](https://admin.shopify.com/store/nevma-style-shop-qvt07fuj/customers) | Shopify customer records |
 | **Sanity Connect** | Shopify → **Apps** → Sanity Connect | Syncs products/collections into Studio (read-only copies) |
 
-After you **Publish** in Sanity, the site usually updates within about a minute (revalidate webhook). Hard-refresh the page to check.
+### How the live site updates (no Vercel redeploy)
+
+You do **not** need a new Vercel deployment for content changes.
+
+1. Edit in [Studio](https://nevma-style.sanity.studio/).
+2. Click **Publish** (saving a draft alone does not update the shop).
+3. Within about a minute a Sanity webhook refreshes the affected pages: home, that piece, its drop, its category, `/pieces`, etc.
+4. Soft-refresh the browser (or open the URL in a private window) to check.
+
+Redeploy only when **code** or **env vars** change — not for photos, copy, drops or categories.
 
 ---
 
