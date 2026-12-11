@@ -45,23 +45,35 @@ const { drop: d } = Astro.props;
             >{d.piecesCountLabel}</dd
           ></div
         >
-        <div
-          ><dt class="s-eb" style="font-size: 10.5px">{ui.drop.editionEach}</dt><dd
-            class="s-disp"
-            style="margin: 6px 0 0; font-size: 30px; letter-spacing: 0.04em"
-            >{d.editionLabel}</dd
-          ></div
-        >
-        <div
-          ><dt class="s-eb" style="font-size: 10.5px">{ui.drop.left}</dt><dd
-            style="margin: 6px 0 0; display: flex; align-items: baseline; gap: 10px"
-            ><span class="s-disp" style="font-size: 30px; letter-spacing: 0.04em"
-              >{d.leftPad}</span
-            ><span style="font-size: 14px; color: #615D55"
-              >{ui.drop.of} {d.capacity}</span
-            ></dd
-          ></div
-        >
+        {
+          d.editionLabel ? (
+            <div
+              ><dt class="s-eb" style="font-size: 10.5px">{ui.drop.editionEach}</dt><dd
+                class="s-disp"
+                style="margin: 6px 0 0; font-size: 30px; letter-spacing: 0.04em"
+                >{d.editionLabel}</dd
+              ></div
+            >
+          ) : null
+        }
+        {
+          !d.upcoming ? (
+            <div
+              ><dt class="s-eb" style="font-size: 10.5px">{ui.drop.left}</dt><dd
+                style="margin: 6px 0 0; display: flex; align-items: baseline; gap: 10px"
+                ><span class="s-disp" style="font-size: 30px; letter-spacing: 0.04em"
+                  >{d.leftPad}</span
+                >{
+                  d.capacity > 0 ? (
+                    <span style="font-size: 14px; color: #615D55"
+                      >{ui.drop.of} {d.capacity}</span
+                    >
+                  ) : null
+                }</dd
+              ></div
+            >
+          ) : null
+        }
       </dl>
     </div>
   </div>

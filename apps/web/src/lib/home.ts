@@ -4,6 +4,7 @@ import {
   dropTotals,
   editionSizeOf,
   leftCount,
+  mergeEditionSize,
 } from './commerce/edition';
 import { formatReleasedShort, formatSitePrice } from './commerce/format';
 import type { PieceCommerce } from './commerce/types';
@@ -33,7 +34,7 @@ export type HomeTeaser = {
   label: string;
   index: string;
   photo: Photo;
-  editionSize: number;
+  editionSize: number | null;
 };
 
 export type HomePageData = {
@@ -46,6 +47,8 @@ export type HomePageData = {
     leftLabel: string;
     left: number;
     capacity: number;
+    /** Live inventory counter — only when the drop has opened. */
+    showLeftStat: boolean;
     statSuffix: string;
     primaryHref: string;
     primaryLabel: string;
@@ -78,6 +81,7 @@ export type HomePageData = {
     homeNote: string;
     backgroundSrc: string;
     dropId: string;
+    showCountdown: boolean;
     teasers: HomeTeaser[];
   };
   rules: {
@@ -115,11 +119,12 @@ export type HomePageData = {
 type RawPiece = {
   title?: string;
   handle?: string;
+  editionSize?: number | null;
   cardPhoto?: Photo;
   gallery0?: Photo;
   /** Effective open date from GROQ. */
   opensAt?: string;
-  drop?: { code?: string; name?: string; slug?: string; opensAt?: string };
+  drop?: { code?: string; name?: string; slug?: string; opensAt?: string; showCountdown?: boolean };
 };
 
 type RawHome = {
@@ -148,6 +153,7 @@ type RawHome = {
         name?: string;
         slug?: string;
         opensAt?: string;
+        showCountdown?: boolean;
         summary?: string;
         pieces?: RawPiece[] | null;
       } | null;
@@ -226,7 +232,7 @@ function cardAria(title: string, price: string, edition: ReturnType<typeof descr
   const stock =
     edition.state === 'sold-out'
       ? 'sold out'
-      : `${edition.left} of ${edition.size} left`;
+      : edition.shortLine || edition.stockLine || 'available';
   return `${title}, ${price}, ${stock}`;
 }
 
@@ -257,15 +263,19 @@ function buildCards(
       const handle = p.handle!;
       const title = p.title!;
       const pieceOpensAt = p.opensAt || dropOpensAt;
-      const c =
+      const base =
         commerce.get(handle) ||
         ({
           handle,
           published: true,
           price: null,
-          editionSize: 5,
+          editionSize: null,
           variants: [],
         } satisfies PieceCommerce);
+      const c: PieceCommerce = {
+        ...base,
+        editionSize: mergeEditionSize(p.editionSize, base.editionSize),
+      };
       const edition = describeEdition(c, pieceOpensAt, now);
       const price =
         edition.state === 'upcoming' || !c.price
@@ -376,11 +386,12 @@ export const homeFallback: HomePageData = (() => {
       eyebrow: `STYLE 001 · Definition · Available now`,
       titleLines: ['The word,', 'worn.'],
       intro:
-        'Three pieces, five of each, printed with the definition of the name. When an edition is gone, it is gone: nothing is restocked.',
+        'Printed with the definition of the name. When an edition is gone, it is gone: nothing is restocked.',
       leftLabel: totals.label,
       left: totals.left,
       capacity: totals.capacity,
-      statSuffix: 'numbered pieces left in this drop',
+      showLeftStat: true,
+      statSuffix: 'pieces left in this drop',
       primaryHref: '/drops/style-001',
       primaryLabel: ui.home.shopTheDrop,
       secondaryHref: '/story',
@@ -409,39 +420,40 @@ export const homeFallback: HomePageData = (() => {
       opensAt: signalOpens,
       opensAtMs: Date.parse(signalOpens),
       summary:
-        'An overshirt, a suede cap and a silk square, five of each. Revealed on Friday 4 December at 18:00 GMT. People on the list hear first.',
+        'Revealed when the drop opens. People on the list hear first.',
       homeNote: 'One email when the drop opens. No newsletter unless you ask for it.',
       backgroundSrc: '/images/ribbon-cut.webp',
       dropId: 'drop.style-002',
+      showCountdown: false,
       teasers: [
         {
           label: 'Signal Overshirt',
           index: '01',
           photo: { placeholder: 'overshirt', tone: 'ink', image: null },
-          editionSize: 5,
+          editionSize: null,
         },
         {
           label: 'Suede Cap',
           index: '02',
           photo: { placeholder: 'cap', tone: 'ink', image: null },
-          editionSize: 5,
+          editionSize: null,
         },
         {
           label: 'Silk Square 70',
           index: '03',
           photo: { placeholder: 'silk square', tone: 'ink', image: null },
-          editionSize: 5,
+          editionSize: null,
         },
       ],
     },
     rules: {
-      title: 'Five.',
+      title: 'Limited.',
       titleMuted: 'Then never again.',
       items: [
         {
-          mark: '05',
-          title: 'Made in five',
-          text: 'Each colourway exists five times, across all sizes. The counter on every piece is live.',
+          mark: 'N',
+          title: 'Made to a number',
+          text: 'Each colourway has a fixed edition size across all sizes. The counter on every piece is live.',
         },
         {
           mark: 'N°',
@@ -508,8 +520,14 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
   const totals = dropTotals(
     cards.map((c) => ({ left: c.edition.left, editionSize: c.edition.size })),
   );
+  const dropOpenMs = opensAt ? Date.parse(opensAt) : NaN;
+  const dropIsOpen = !Number.isNaN(dropOpenMs) && dropOpenMs <= now;
   const anyLeft = totals.left > 0;
-  const status = anyLeft ? 'Available now' : ui.stock.soldOut;
+  const status = !dropIsOpen
+    ? 'Coming'
+    : anyLeft
+      ? 'Available now'
+      : ui.stock.soldOut;
   const heroHandle = page.hero.piece?.handle || cards[0]!.handle;
   const heroCard = cards.find((c) => c.handle === heroHandle) || cards[0]!;
   const heroPhoto = page.hero.photo || heroCard.photo;
@@ -531,6 +549,7 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
           backgroundSrc:
             page.next?.background?.image?.asset?.url || '/images/ribbon-cut.webp',
           dropId: next._id || `drop.${next.slug || 'style-002'}`,
+          showCountdown: Boolean(next.showCountdown),
           teasers: (next.pieces || []).slice(0, 3).map((p, i) => ({
             label: teaserLabel(p.title || ''),
             index: String(i + 1).padStart(2, '0'),
@@ -539,7 +558,7 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
               tone: 'ink' as const,
               image: null,
             },
-            editionSize: editionSizeOf(commerce.get(p.handle || '') || { editionSize: 5 }),
+            editionSize: editionSizeOf({ editionSize: p.editionSize }),
           })),
         }
       : null;
@@ -552,9 +571,10 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
         ? page.hero.titleLines
         : homeFallback.hero.titleLines,
       intro: page.hero.intro || homeFallback.hero.intro,
-      leftLabel: totals.label,
+      leftLabel: String(totals.left),
       left: totals.left,
       capacity: totals.capacity,
+      showLeftStat: dropIsOpen,
       statSuffix: page.hero.statSuffix || homeFallback.hero.statSuffix,
       primaryHref: `/drops/${drop.slug || 'style-001'}`,
       primaryLabel: page.hero.primaryLabel || ui.home.shopTheDrop,
@@ -704,6 +724,7 @@ export async function loadPieceEdition(
   handle: string,
   opensAt: string | null | undefined,
   cookieHeader: string | null,
+  sanityEditionSize?: number | null,
 ) {
   const provider = createCommerceProvider({
     fixtureFlags: fixtureFlagsFromCookie(cookieHeader),
@@ -711,12 +732,22 @@ export async function loadPieceEdition(
   const piece = await provider.getPiece(handle);
   if (!piece) {
     return describeEdition(
-      { handle, published: true, price: null, editionSize: 5, variants: [] },
+      {
+        handle,
+        published: true,
+        price: null,
+        editionSize: mergeEditionSize(sanityEditionSize, null),
+        variants: [],
+      },
       opensAt,
       nowMs(),
     );
   }
-  return describeEdition(piece, opensAt, nowMs());
+  return describeEdition(
+    { ...piece, editionSize: mergeEditionSize(sanityEditionSize, piece.editionSize) },
+    opensAt,
+    nowMs(),
+  );
 }
 
 export async function loadDropLeft(
@@ -731,9 +762,9 @@ export async function loadDropLeft(
     left: leftCount(p.variants),
     editionSize: editionSizeOf(p),
   }));
-  // Preserve order/capacity for handles missing from commerce.
   for (const h of handles) {
-    if (!pieces.some((p) => p.handle === h)) rows.push({ left: 0, editionSize: 5 });
+    if (!pieces.some((p) => p.handle === h)) rows.push({ left: 0, editionSize: null });
   }
-  return dropTotals(rows);
+  const totals = dropTotals(rows);
+  return { ...totals, label: String(totals.left) };
 }

@@ -1,5 +1,5 @@
 import { createCommerceProvider } from './commerce/provider';
-import { describeEdition, sizeSummary } from './commerce/edition';
+import { describeEdition, mergeEditionSize, sizeSummary } from './commerce/edition';
 import { formatDayMonth, formatSitePrice } from './commerce/format';
 import type { PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
@@ -73,6 +73,7 @@ type RawPiece = {
   title?: string;
   handle?: string;
   number?: number;
+  editionSize?: number | null;
   cardStory?: string;
   cardPhoto?: Photo;
   gallery0?: Photo;
@@ -139,15 +140,19 @@ function toCard(
   const number = p.number ?? 0;
   const opensAt = p.opensAt || p.drop?.opensAt;
   const code = p.drop?.code || '';
-  const c =
+  const base =
     commerce.get(handle) ||
     ({
       handle,
       published: false,
       price: null,
-      editionSize: 5,
+      editionSize: null,
       variants: [],
     } satisfies PieceCommerce);
+  const c: PieceCommerce = {
+    ...base,
+    editionSize: mergeEditionSize(p.editionSize, base.editionSize),
+  };
   const edition = describeEdition(c, opensAt, now);
   const photo = withLocalSrc(handle, pickCardPhoto(p.cardPhoto, p.gallery0));
   const priceLabel =
@@ -216,7 +221,10 @@ function mapCategory(
       href: u.href,
       eyebrow: ui.category.comingIn(cat.name, u.dropCode, day),
       text: cat.comingText || u.cardStory,
-      meterLine: ui.category.priceRevealedLine(u.edition.size),
+      meterLine:
+        u.edition.size != null
+          ? ui.category.priceRevealedLine(u.edition.size)
+          : ui.product.priceRevealed,
       edition: u.edition,
       photoLabel: ui.category.photoVeiled(u.title),
       notifyLabel: ui.category.notifyMe,
@@ -238,7 +246,7 @@ function mapCategory(
   })();
 
   const chips: CategoryChip[] = (raw.categories || [])
-    .filter((c) => c.slug && c.name)
+    .filter((c) => c.slug && c.name && (pieceCounts.get(c.slug) || 0) > 0)
     .map((c) => ({
       name: c.name!,
       slug: c.slug!,
@@ -309,7 +317,7 @@ export async function firstCategorySlug(): Promise<string | null> {
   if (!sanityConfigured()) return 'tees';
   try {
     const row = await sanityFetch<{ slug?: string } | null>(
-      `*[_type == "category"] | order(order asc)[0]{ "slug": slug.current }`,
+      `*[_type == "category" && count(*[_type == "piece" && references(^._id)]) > 0] | order(order asc)[0]{ "slug": slug.current }`,
     );
     return row?.slug || 'tees';
   } catch {

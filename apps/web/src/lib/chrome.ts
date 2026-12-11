@@ -161,17 +161,42 @@ function yearCopyright(template: string): string {
   return template.replace('{year}', year);
 }
 
+async function firstNonEmptyCategorySlug(): Promise<string | null> {
+  try {
+    const row = await sanityFetch<{ slug?: string } | null>(
+      `*[_type == "category" && count(*[_type == "piece" && references(^._id)]) > 0] | order(order asc)[0]{ "slug": slug.current }`,
+    );
+    return row?.slug || null;
+  } catch {
+    return null;
+  }
+}
+
+function withCategoriesHref(nav: NavLink[], categorySlug: string | null): NavLink[] {
+  const href = categorySlug ? `/categories/${categorySlug}` : '/pieces';
+  return nav.map((item) =>
+    item.href.startsWith('/categories') ? { ...item, href } : item,
+  );
+}
+
 export async function loadChrome(opts: { onHome?: boolean } = {}): Promise<ChromeData> {
   const onHome = opts.onHome ?? false;
   if (!sanityConfigured()) return chromeFallback;
 
   try {
-    const raw = await sanityFetch<RawChrome | null>(chromeQuery);
+    const [raw, categorySlug] = await Promise.all([
+      sanityFetch<RawChrome | null>(chromeQuery),
+      firstNonEmptyCategorySlug(),
+    ]);
     if (!raw) return chromeFallback;
     const fb = chromeFallback;
+    const mainNav = withCategoriesHref(
+      raw.mainNav?.length ? raw.mainNav : fb.mainNav,
+      categorySlug,
+    );
     return {
       announcement: mapAnnouncement(raw.announcement, onHome) ?? (onHome ? fb.announcement : null),
-      mainNav: raw.mainNav?.length ? raw.mainNav : fb.mainNav,
+      mainNav,
       menuExtra: raw.menuExtra?.length ? raw.menuExtra : fb.menuExtra,
       footer: {
         tagline: raw.footer?.tagline || fb.footer.tagline,

@@ -197,7 +197,7 @@ function lineView(
       handle: line.handle,
       published: true,
       price: line.price,
-      editionSize: 5,
+      editionSize: null,
       variants: [{ id: line.variantId, size: line.size, quantityAvailable: line.quantityAvailable, availableForSale: line.availableForSale }],
     } satisfies PieceCommerce);
   const edition = describeEdition(c, meta?.opensAt, now);
@@ -217,7 +217,7 @@ function lineView(
     edition: sold
       ? {
           ...edition,
-          meter: { filled: 0, total: edition.size, dashed: false },
+          meter: { filled: 0, total: edition.size ?? 0, dashed: false },
           stockLine: ui.stock.soldOutWhileInBag,
         }
       : edition,

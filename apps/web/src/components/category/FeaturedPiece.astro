@@ -45,8 +45,16 @@ const alt = p.photo?.alt || '';
       <p style="margin: 0; color: #3E3B35">{p.cardStory}</p>
       <div style="display: flex; flex-direction: column; gap: 10px; padding-block: 16px; border-block: 1px solid #CFC7B8">
         <div style="display: flex; align-items: center; gap: 14px">
-          <EditionPips filled={p.edition.meter.filled} total={p.edition.meter.total} />
-          <strong style="font-size: 15px">{p.edition.stockLine}</strong>
+          {
+            p.edition.showMeter ? (
+              <EditionPips filled={p.edition.meter.filled} total={p.edition.meter.total} />
+            ) : null
+          }
+          {
+            p.edition.stockLine ? (
+              <strong style="font-size: 15px">{p.edition.stockLine}</strong>
+            ) : null
+          }
         </div>
         <p style="margin: 0; font-size: 14.5px; color: #615D55">{p.sizeSummary}</p>
       </div>

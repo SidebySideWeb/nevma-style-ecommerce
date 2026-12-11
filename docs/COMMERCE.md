@@ -47,7 +47,7 @@ Effective open date: `effectiveOpensAt(piece) = piece.opensAt` only when it is *
 | sold-out | left = 0 | 0 filled | SOLD OUT (bone) | "Sold out" | "Sold out" |
 Size chip aria: "S, sold out" · "M, last one" · "L, 2 left". Size note: none chosen → "Crossed-out sizes are sold out."; chosen with 1 → "L · the last one in this size"; with n → "L · 2 left in this size".
 Size summary (drop/category cards): sizes with stock → "Available in M (1) and L (2)." + sold sizes → " S and XL are gone." (drop page only); one left → "Last piece: size L."; none → "No sizes left. This piece will not be made again."
-Drop totals: "4 of 15" = Σ left over the drop's live pieces / (pieces × size). Words for numbers: "five" only in "Last piece of five" and "All five have found a home".
+Drop totals: live inventory sum (and "N of M" only when every piece has an `editionSize`). Copy uses the piece size: "Last piece of N", "All N have found a home". Empty `editionSize` hides edition counts.
 Prices: whole euros without decimals on the site ("€85"); order totals with decimals ("€166.00"). Currency code comes from Shopify (`currencyCode`, default EUR). `Intl.NumberFormat('en-GB', {style:'currency', currency})`, strip ".00" for site prices.
 
 ## 5. Cart (Storefront Cart API)

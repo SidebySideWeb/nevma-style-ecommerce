@@ -30,12 +30,14 @@ export const ui = {
     coming: 'Coming',
     soldOut: 'Sold out',
     lastPiece: 'Last piece',
-    lastPieceOfFive: 'Last piece of five',
-    allFiveHome: 'All five have found a home',
+    lastPieceOf: (size: number) => `Last piece of ${size}`,
+    allHome: (size: number) => `All ${size} have found a home`,
     editionOf: (size: number) => `Edition of ${size}`,
     editionOfComing: (size: number) => `Edition of ${size} · coming`,
     ofLeft: (left: number, size: number) => `${left} of ${size} left`,
-    soldOutDetail: 'All five have found a home. This piece will not be made again.',
+    soldOutDetail: 'This piece has found a home. It will not be made again.',
+    soldOutDetailSized: (size: number) =>
+      `All ${size} have found a home. This piece will not be made again.`,
     soldOutWhileInBag: 'Sold out while in your bag',
     crossedOutSoldOut: 'Crossed-out sizes are sold out.',
     sizeSoldOut: (size: string) => `${size}, sold out`,
@@ -117,7 +119,9 @@ export const ui = {
     notifyMeOf: (drop: string) => `Notify me of ${drop}`,
     letterOptIn: 'Also send me the NEVMA Style letter (about once a month)',
     turnstileNote: 'Protected by Cloudflare Turnstile. We email you once, then delete the request.',
-    liveStock: 'Live from our stock · numbered N° 1 to 5 at packing',
+    liveStock: 'Live from our stock',
+    liveStockNumbered: (size: number) =>
+      `Live from our stock · numbered N° 1 to ${size} at packing`,
     securePayment: 'Secure payment by Viva',
     priceRevealed: 'Price revealed at the drop',
     playFilm: (caption: string) => `Play the film, ${caption}`,
@@ -180,6 +184,8 @@ export const ui = {
     priceHidden: '-',
     stats: (drops: number, pieces: number, numbered: number) =>
       `${drops} drops · ${pieces} pieces · ${numbered} numbered`,
+    statsNoNumbered: (drops: number, pieces: number) =>
+      `${drops} drops · ${pieces} pieces`,
   },
 
   category: {

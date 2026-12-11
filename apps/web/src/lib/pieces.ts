@@ -2,6 +2,7 @@ import { createCommerceProvider } from './commerce/provider';
 import {
   describeEdition,
   editionSizeOf,
+  mergeEditionSize,
 } from './commerce/edition';
 import { formatSitePrice } from './commerce/format';
 import type { EditionState, PieceCommerce } from './commerce/types';
@@ -60,6 +61,7 @@ type RawPiece = {
   title?: string;
   handle?: string;
   number?: number;
+  editionSize?: number | null;
   cardStory?: string;
   cardPhoto?: Photo;
   gallery0?: Photo;
@@ -163,15 +165,19 @@ function buildRows(
       const number = p.number ?? 0;
       const opensAt = p.opensAt || p.drop?.opensAt;
       const code = p.drop?.code || '';
-      const c =
+      const base =
         commerce.get(handle) ||
         ({
           handle,
           published: false,
           price: null,
-          editionSize: 5,
+          editionSize: null,
           variants: [],
         } satisfies PieceCommerce);
+      const c: PieceCommerce = {
+        ...base,
+        editionSize: mergeEditionSize(p.editionSize, base.editionSize),
+      };
       const edition = describeEdition(c, opensAt, now);
       const bucket = filterBucket(edition.state);
       const upcoming = edition.state === 'upcoming';
@@ -236,17 +242,21 @@ function mapPieces(
     soldOut: rows.filter((r) => r.filter === 'sold-out').length,
   };
   const shown = filter === 'all' ? counts.all : rows.filter((r) => r.filter === filter).length;
-  const editionSize = rows[0] ? rows[0].edition.size : 5;
   const dropCount = new Set((raw.drops || []).map((d) => d.code).filter(Boolean)).size ||
     new Set(rows.map((r) => r.dropCode).filter(Boolean)).size;
-  const numbered = counts.all * editionSizeOf({ editionSize });
+  const numbered = rows.reduce((sum, r) => {
+    const n = editionSizeOf({ editionSize: r.edition.size });
+    return n != null ? sum + n : sum;
+  }, 0);
 
   return {
     title: raw.shop?.allPieces?.title || ui.product.allPieces,
     intro:
       raw.shop?.allPieces?.intro ||
       'Everything NEVMA Style has made, newest first. Sold-out pieces stay here with their story, so the archive grows with every drop.',
-    eyebrow: ui.pieces.stats(dropCount, counts.all, numbered),
+    eyebrow: numbered > 0
+      ? ui.pieces.stats(dropCount, counts.all, numbered)
+      : ui.pieces.statsNoNumbered(dropCount, counts.all),
     filter,
     view,
     counts,

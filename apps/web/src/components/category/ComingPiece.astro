@@ -32,7 +32,11 @@ const { piece: p } = Astro.props;
       >
       <p style="margin: 0; max-width: 42ch; color: #D2D2DA">{p.text}</p>
       <div class="s-y" style="display: flex; align-items: center; gap: 12px">
-        <EditionPips filled={p.edition.meter.filled} total={p.edition.meter.total} />
+        {
+          p.edition.showMeter ? (
+            <EditionPips filled={p.edition.meter.filled} total={p.edition.meter.total} />
+          ) : null
+        }
         <span style="font-size: 14.5px; color: #A8A8B4">{p.meterLine}</span>
       </div>
       <a href={p.href} class="s-btn s-btn-l" style="align-self: flex-start">{p.notifyLabel}</a>

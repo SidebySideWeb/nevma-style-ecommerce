@@ -13,8 +13,8 @@ interface Props {
 }
 
 const { signal: s, notified = false, turnstileSiteKey } = Astro.props;
-const parts = countdownParts(s.opensAt, nowMs());
-const label = countdownAria(s.code, parts);
+const parts = s.showCountdown ? countdownParts(s.opensAt, nowMs()) : null;
+const label = parts ? countdownAria(s.code, parts) : '';
 ---
 
 <section
@@ -47,46 +47,50 @@ const label = countdownAria(s.code, parts);
         >{s.name}</h2
       >
       <p style="margin: 0; max-width: 44ch; color: #D2D2DA">{s.summary}</p>
-      <div
-        class="s-cd"
-        role="timer"
-        aria-label={label}
-        data-opens-at={String(s.opensAtMs)}
-        data-drop-code={s.code}
-      >
-        <span
-          style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 0; border-top: 1px solid #34343C"
-          ><span
-            class="s-disp"
-            data-cd="days"
-            style="font-size: clamp(30px, 3vw, 44px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums"
-            >{parts.display.days}</span
-          ><span class="s-eb" style="font-size: 10.5px">{ui.home.days}</span></span
-        ><span
-          style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 0; border-top: 1px solid #34343C"
-          ><span
-            class="s-disp"
-            data-cd="hours"
-            style="font-size: clamp(30px, 3vw, 44px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums"
-            >{parts.display.hours}</span
-          ><span class="s-eb" style="font-size: 10.5px">{ui.home.hours}</span></span
-        ><span
-          style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 0; border-top: 1px solid #34343C"
-          ><span
-            class="s-disp"
-            data-cd="minutes"
-            style="font-size: clamp(30px, 3vw, 44px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums"
-            >{parts.display.minutes}</span
-          ><span class="s-eb" style="font-size: 10.5px">{ui.home.minutes}</span></span
-        ><span
-          style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 0; border-top: 1px solid #34343C"
-          ><span
-            class="s-disp"
-            style="font-size: clamp(30px, 3vw, 44px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums"
-            >{parts.display.time}</span
-          ><span class="s-eb" style="font-size: 10.5px">{ui.home.gmt}</span></span
-        >
-      </div>
+      {
+        s.showCountdown ? (
+          <div
+            class="s-cd"
+            role="timer"
+            aria-label={label}
+            data-opens-at={String(s.opensAtMs)}
+            data-drop-code={s.code}
+          >
+            <span
+              style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 0; border-top: 1px solid #34343C"
+              ><span
+                class="s-disp"
+                data-cd="days"
+                style="font-size: clamp(30px, 3vw, 44px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums"
+                >{parts!.display.days}</span
+              ><span class="s-eb" style="font-size: 10.5px">{ui.home.days}</span></span
+            ><span
+              style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 0; border-top: 1px solid #34343C"
+              ><span
+                class="s-disp"
+                data-cd="hours"
+                style="font-size: clamp(30px, 3vw, 44px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums"
+                >{parts!.display.hours}</span
+              ><span class="s-eb" style="font-size: 10.5px">{ui.home.hours}</span></span
+            ><span
+              style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 0; border-top: 1px solid #34343C"
+              ><span
+                class="s-disp"
+                data-cd="minutes"
+                style="font-size: clamp(30px, 3vw, 44px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums"
+                >{parts!.display.minutes}</span
+              ><span class="s-eb" style="font-size: 10.5px">{ui.home.minutes}</span></span
+            ><span
+              style="display: flex; flex-direction: column; gap: 4px; padding: 16px 0 0; border-top: 1px solid #34343C"
+              ><span
+                class="s-disp"
+                style="font-size: clamp(30px, 3vw, 44px); letter-spacing: 0.06em; font-variant-numeric: tabular-nums"
+                >{parts!.display.time}</span
+              ><span class="s-eb" style="font-size: 10.5px">{ui.home.gmt}</span></span
+            >
+          </div>
+        ) : null
+      }
       <form
         id="notify"
         method="post"
@@ -155,12 +159,18 @@ const label = countdownAria(s.code, parts);
             <span class="s-name" style="font-size: 11.5px">
               {t.label}
             </span>
-            <span class="s-y" style="display: flex; align-items: center; gap: 10px">
-              <EditionPips filled={t.editionSize} total={t.editionSize} />
-              <span style="font-size: 13px; color: #A8A8B4"
-                >{ui.stock.editionOf(t.editionSize)}</span
-              >
-            </span>
+            {
+              t.editionSize != null ? (
+                <span class="s-y" style="display: flex; align-items: center; gap: 10px">
+                  {t.editionSize <= 20 ? (
+                    <EditionPips filled={t.editionSize} total={t.editionSize} />
+                  ) : null}
+                  <span style="font-size: 13px; color: #A8A8B4"
+                    >{ui.stock.editionOf(t.editionSize)}</span
+                  >
+                </span>
+              ) : null
+            }
           </li>
         ))
       }
@@ -168,6 +178,10 @@ const label = countdownAria(s.code, parts);
   </div>
 </section>
 
-<script>
-  import '../../scripts/countdown.ts';
-</script>
+{
+  s.showCountdown ? (
+    <script>
+      import '../../scripts/countdown.ts';
+    </script>
+  ) : null
+}

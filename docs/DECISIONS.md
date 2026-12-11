@@ -24,6 +24,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 11 Dec: Turnstile widgets use `data-size="flexible"` + `data-appearance="interaction-only"` (not `invisible` — Cloudflare rejects that size now). Vercel adapter `webAnalytics.enabled` so `/_vercel/insights/script.js` exists after consent.
 - DECIDED 11 Dec: category pages with only sold-out pieces use the "N pieces · 0 available" eyebrow (not "Arrives …"). The old empty-date `formatDayMon('')` path threw and the catch turned the whole category into a 404.
 - DECIDED 11 Dec: card/feature photos use `pickCardPhoto` — an empty `cardPhoto` stub (tone only, no asset) must not block `gallery[0]`. Home was showing grey placeholders while galleries had real images.
+- DECIDED 11 Dec: `piece.editionSize` (Sanity, optional) drives edition copy and meters; no default of 5. Empty = hide edition counts. Sold-out / archive styling only after the drop is open. Home left-stat is live inventory sum and only when the drop is open. `drop.showCountdown` (default false) gates the next-drop / upcoming piece timers.
 
 
 ## Proposed in this kit
@@ -32,7 +33,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 3. **Commerce modes:** `COMMERCE_ENABLED=true` in production (`false` = emergency switch: no Shopify calls, notify-only) and `COMMERCE_MOCK` (fixtures reproducing the design, for local work and tests).
 4. **Routes:** `/drops/<slug>`, `/pieces/<handle>`, `/pieces` (filters `?filter=available|coming|sold-out`, `?view=gallery`), `/categories/<slug>`, `/bag`, `/account/sign-in`, `/account`, `/account/orders|addresses|profile`, `/wishlist`, `/story`, `/client-care/<slug>`, `/legal/<slug>`. Tabs and filters are real URLs (work without JS, linkable).
 5. **One colourway = one Shopify product = one Sanity piece.** The piece references the product synced by Sanity Connect (and keeps the handle for URLs and pre-launch pages). Size is the only option. A separate `piece` document (instead of editorial fields on the synced product) keeps the seed, coming pieces not yet in Shopify, and the fidelity fixtures independent of Shopify IDs.
-6. **Edition rules and every stock sentence** in one tested module (COMMERCE.md §4). Edition size from a product metafield, default 5.
+6. **Edition rules and every stock sentence** in one tested module (COMMERCE.md §4). Edition size from Sanity `piece.editionSize` (optional; empty hides counts). No default of 5; Shopify metafields are not used.
 7. **Drop timing** by Shopify scheduled publishing to the Headless channel at `drop.opensAt`; Sanity holds the same date. Optional `piece.opensAt` may be later than the drop (never earlier); effective date = `piece.opensAt ?? drop.opensAt` with the later-only rule. Notify and “is open” email can be per piece (`alert.piece-open.<handle>`).
 8. **One per customer** enforced in our cart only (quantity 1, second size replaces the first). Inside Shopify checkout it is not enforced on Basic; Terms allow cancelling extras.
 9. **Sold while in bag:** lines re-checked on every bag render and before checkout; unavailable lines are removed from the Shopify cart and shown once as in the design.

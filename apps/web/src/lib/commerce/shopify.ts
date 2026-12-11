@@ -89,7 +89,6 @@ function sizeOf(options: SfOption[]): string {
 }
 
 function toPiece(p: SfProduct): PieceCommerce {
-  const editionRaw = p.edition?.value ? Number.parseInt(p.edition.value, 10) : NaN;
   const variants: PieceVariant[] = p.variants.nodes.map((v) => ({
     id: v.id,
     size: sizeOf(v.selectedOptions),
@@ -101,7 +100,8 @@ function toPiece(p: SfProduct): PieceCommerce {
     title: p.title,
     published: Boolean(p.publishedAt) || p.availableForSale || variants.some((v) => v.availableForSale),
     price: money(p.priceRange.minVariantPrice),
-    editionSize: Number.isFinite(editionRaw) && editionRaw > 0 ? editionRaw : 5,
+    // Edition size is editorial (Sanity piece.editionSize), never from Shopify.
+    editionSize: null,
     variants,
   };
 }

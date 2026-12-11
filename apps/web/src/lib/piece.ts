@@ -1,6 +1,7 @@
 import { createCommerceProvider } from './commerce/provider';
 import {
   describeEdition,
+  mergeEditionSize,
   shortLine,
   sizeChipAria,
   sizeNote,
@@ -143,6 +144,7 @@ type RawPiece = {
   facts?: string[] | null;
   care?: string;
   editionText?: string;
+  editionSize?: number | null;
   sizeGuide?: {
     unit?: string;
     sizes?: string[];
@@ -155,6 +157,7 @@ type RawPiece = {
     swatch?: string;
     colour?: string;
     phase1State?: string;
+    editionSize?: number | null;
   }[] | null;
   film?: {
     eyebrow?: string;
@@ -172,6 +175,7 @@ type RawPiece = {
     pieces?: {
       title?: string;
       handle?: string;
+      editionSize?: number | null;
       opensAt?: string;
       drop?: { code?: string; opensAt?: string };
       gallery0?: Photo;
@@ -184,6 +188,7 @@ type RawPiece = {
     name?: string;
     slug?: string;
     opensAt?: string;
+    showCountdown?: boolean;
     _id?: string;
   } | null;
   seo?: {
@@ -249,15 +254,19 @@ function mapWearCards(
     .filter((p) => p.handle && p.title)
     .map((p) => {
       const handle = p.handle!;
-      const c =
+      const base =
         commerce.get(handle) ||
         ({
           handle,
           published: false,
           price: null,
-          editionSize: 5,
+          editionSize: null,
           variants: [],
         } satisfies PieceCommerce);
+      const c: PieceCommerce = {
+        ...base,
+        editionSize: mergeEditionSize(p.editionSize, base.editionSize),
+      };
       const opensAt = p.opensAt || p.drop?.opensAt;
       const edition = describeEdition(c, opensAt, now);
       const upcoming = edition.state === 'upcoming';
@@ -290,19 +299,23 @@ function mapPiece(
   if (!p?.title || !p.handle || !p.drop?.code || !p.drop.opensAt) return null;
 
   const opensAt = p.opensAt || p.drop.opensAt;
-  const edition = describeEdition(commerce, opensAt, now);
+  const commerceSized: PieceCommerce = {
+    ...commerce,
+    editionSize: mergeEditionSize(p.editionSize, commerce.editionSize),
+  };
+  const edition = describeEdition(commerceSized, opensAt, now);
   const upcoming = edition.state === 'upcoming';
   const soldOut = edition.state === 'sold-out';
   const dropStillClosed = Date.parse(p.drop.opensAt) > now;
   const defaults = raw.defaults?.pieceDefaults;
   const next = raw.nextDrop;
 
-  const sizes: PieceSizeChip[] = commerce.variants.map((v: PieceVariant) => ({
+  const sizes: PieceSizeChip[] = commerceSized.variants.map((v: PieceVariant) => ({
     size: v.size,
     variantId: v.id,
     qty: v.quantityAvailable,
-    soldOut: v.quantityAvailable <= 0,
-    lastOne: v.quantityAvailable === 1,
+    soldOut: !upcoming && v.quantityAvailable <= 0,
+    lastOne: !upcoming && v.quantityAvailable === 1,
     aria: sizeChipAria(v.size, v.quantityAvailable),
   }));
 
@@ -367,7 +380,8 @@ function mapPiece(
     notifyTarget?.code || next?.code || p.drop.code,
   );
 
-  const cd = upcoming ? countdownParts(opensAt, now) : null;
+  const cd =
+    upcoming && Boolean(p.drop.showCountdown) ? countdownParts(opensAt, now) : null;
 
   return {
     id: p._id || `piece-${p.handle}`,
@@ -380,11 +394,11 @@ function mapPiece(
       : `${p.drop.code} · ${p.drop.name}`,
     priceLabel: upcoming
       ? ui.product.priceRevealed
-      : commerce.price
-        ? formatSitePrice(commerce.price.amount, commerce.price.currency)
+      : commerceSized.price
+        ? formatSitePrice(commerceSized.price.amount, commerceSized.price.currency)
         : '',
-    priceAmount: commerce.price?.amount ?? null,
-    priceCurrency: commerce.price?.currency ?? null,
+    priceAmount: commerceSized.price?.amount ?? null,
+    priceCurrency: commerceSized.price?.currency ?? null,
     state: edition.state,
     upcoming,
     soldOut,
@@ -393,7 +407,9 @@ function mapPiece(
       ? `${formatOpensDayTime(opensAt)}. ${ui.product.onePerCustomer}`
       : soldOut
         ? soldOutDetail(edition.size)
-        : ui.product.liveStock,
+        : edition.size != null
+          ? ui.product.liveStockNumbered(edition.size)
+          : ui.product.liveStock,
     gallery,
     sizes,
     colours,

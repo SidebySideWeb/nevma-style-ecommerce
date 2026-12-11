@@ -71,6 +71,7 @@ const { pieces: p, opensAt } = Astro.props;
                 server:defer
                 handle={card.handle}
                 opensAt={opensAt}
+                editionSize={card.edition.size}
                 fallbackFilled={card.edition.meter.filled}
                 fallbackLine={card.edition.meterLine}
               >

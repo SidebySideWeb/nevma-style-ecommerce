@@ -3,6 +3,7 @@ import {
   describeEdition,
   dropTotals,
   editionSizeOf,
+  mergeEditionSize,
   sizeSummary,
 } from './commerce/edition';
 import {
@@ -75,6 +76,7 @@ type RawPiece = {
   title?: string;
   handle?: string;
   number?: number;
+  editionSize?: number | null;
   cardStory?: string;
   cardPhoto?: Photo;
   gallery0?: Photo;
@@ -89,6 +91,7 @@ type RawDrop = {
     name?: string;
     slug?: string;
     opensAt?: string;
+    showCountdown?: boolean;
     intro?: Prose;
     pieces?: RawPiece[] | null;
     definition?: {
@@ -142,15 +145,19 @@ function buildRows(
       const title = p.title!;
       const number = p.number ?? i + 1;
       const pieceOpensAt = p.opensAt || dropOpensAt;
-      const c =
+      const base =
         commerce.get(handle) ||
         ({
           handle,
           published: !dropUpcoming,
           price: null,
-          editionSize: 5,
+          editionSize: null,
           variants: [],
         } satisfies PieceCommerce);
+      const c: PieceCommerce = {
+        ...base,
+        editionSize: mergeEditionSize(p.editionSize, base.editionSize),
+      };
       const edition = describeEdition(c, pieceOpensAt, now);
       const photo = pickCardPhoto(p.cardPhoto, p.gallery0);
       const soldOut = edition.state === 'sold-out';
@@ -194,7 +201,14 @@ function mapDrop(raw: RawDrop, commerce: Map<string, PieceCommerce>, now: number
   const totals = dropTotals(
     pieces.map((p) => ({ left: p.edition.left, editionSize: p.edition.size })),
   );
-  const editionSize = pieces[0] ? editionSizeOf({ editionSize: pieces[0].edition.size }) : 5;
+  const sized = pieces
+    .map((p) => editionSizeOf({ editionSize: p.edition.size }))
+    .filter((n): n is number => n != null);
+  // Only show "N each" when every piece shares the same edition size.
+  const editionSize =
+    sized.length === pieces.length && pieces.length > 0 && sized.every((n) => n === sized[0])
+      ? sized[0]!
+      : null;
 
   const next = raw.siblings?.next;
   const prev = raw.siblings?.prev;
@@ -210,7 +224,7 @@ function mapDrop(raw: RawDrop, commerce: Map<string, PieceCommerce>, now: number
       : `Drop · ${formatReleasedLong(d.opensAt)}`,
     introHtml: lineTextToHtml(d.intro),
     piecesCountLabel: pad2(pieces.length),
-    editionLabel: ui.drop.editionEachValue(editionSize),
+    editionLabel: editionSize != null ? ui.drop.editionEachValue(editionSize) : '',
     leftPad: pad2(totals.left),
     capacity: totals.capacity,
     left: totals.left,

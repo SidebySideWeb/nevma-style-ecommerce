@@ -2,7 +2,8 @@ import type { EditionState, PieceCommerce, PieceVariant } from './types';
 
 export type EditionInput = {
   published: boolean;
-  editionSize?: number;
+  /** Total colourway size from Sanity (or Shopify). Null/undefined = hide edition counts. */
+  editionSize?: number | null;
   variants: Pick<PieceVariant, 'quantityAvailable'>[];
   /** Effective opensAt ISO string (piece or drop). If in the future, state is upcoming. */
   opensAt?: string | null;
@@ -40,8 +41,20 @@ export function leftCount(variants: Pick<PieceVariant, 'quantityAvailable'>[]): 
   );
 }
 
-export function editionSizeOf(piece: { editionSize?: number } | null | undefined): number {
-  return piece?.editionSize && piece.editionSize > 0 ? piece.editionSize : 5;
+/** Positive edition size only — no default of 5. */
+export function editionSizeOf(
+  piece: { editionSize?: number | null } | null | undefined,
+): number | null {
+  const n = piece?.editionSize;
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Prefer Sanity editionSize when set; else commerce; never invent 5. */
+export function mergeEditionSize(
+  sanity: number | null | undefined,
+  commerce: number | null | undefined,
+): number | null {
+  return editionSizeOf({ editionSize: sanity }) ?? editionSizeOf({ editionSize: commerce });
 }
 
 export function editionState(input: EditionInput): EditionState {
@@ -71,73 +84,67 @@ export function editionStateFromPiece(
   });
 }
 
-/** Meter: how many pips are filled, and whether they are dashed (upcoming). */
+/** Meter pips. total 0 = hide the meter in UI (no size, or size too large to pip). */
 export function meter(
   state: EditionState,
   left: number,
-  size = 5,
+  size: number | null,
 ): { filled: number; total: number; dashed: boolean } {
+  if (size == null || size <= 0 || size > 20) {
+    return { filled: 0, total: 0, dashed: false };
+  }
   if (state === 'upcoming') return { filled: size, total: size, dashed: true };
   if (state === 'sold-out') return { filled: 0, total: size, dashed: false };
   if (state === 'last-piece') return { filled: 1, total: size, dashed: false };
   return { filled: Math.min(left, size), total: size, dashed: false };
 }
 
-/** Card tag / chip — matches design/build (not the uppercase sketch in COMMERCE.md). */
-export function cardTag(state: EditionState, left: number, size = 5): string {
+export function cardTag(state: EditionState, left: number, size: number | null): string {
   return shortLine(state, left, size);
 }
 
-/** Piece-page stock sentence (COMMERCE.md §4). */
-export function stockLine(state: EditionState, left: number, size = 5): string {
+export function stockLine(state: EditionState, left: number, size: number | null): string {
   switch (state) {
     case 'upcoming':
-      return `Edition of ${size}`;
+      return size != null ? `Edition of ${size}` : '';
     case 'last-piece':
-      return size === 5 ? 'Last piece of five' : `Last piece of ${size}`;
+      return size != null ? `Last piece of ${size}` : 'Last piece';
     case 'sold-out':
       return 'Sold out';
     default:
-      return `${left} of ${size} left`;
+      return size != null ? `${left} of ${size} left` : '';
   }
 }
 
-/** Drop-page status under the meter (design: sold-out reads "Sold out · in the archive"). */
-export function dropStockLine(state: EditionState, left: number, size = 5): string {
+export function dropStockLine(state: EditionState, left: number, size: number | null): string {
   if (state === 'sold-out') return 'Sold out · in the archive';
   return stockLine(state, left, size);
 }
 
-/** Short line for cards and lists. */
-export function shortLine(state: EditionState, left: number, size = 5): string {
+export function shortLine(state: EditionState, left: number, size: number | null): string {
   switch (state) {
     case 'upcoming':
-      return `Edition of ${size} · coming`;
+      return size != null ? `Edition of ${size} · coming` : 'Coming';
     case 'last-piece':
       return 'Last piece';
     case 'sold-out':
       return 'Sold out';
     default:
-      return `${left} of ${size} left`;
+      return size != null ? `${left} of ${size} left` : '';
   }
 }
 
-/**
- * Line under the edition meter on home/cards.
- * Sold out uses "All five have found a home" (size 5) — design, not the table's "Sold out".
- */
-export function meterLine(state: EditionState, left: number, size = 5): string {
+export function meterLine(state: EditionState, left: number, size: number | null): string {
   if (state === 'sold-out') {
-    return size === 5 ? 'All five have found a home' : `All ${size} have found a home`;
+    return size != null ? `All ${size} have found a home` : 'This piece has found a home';
   }
   return stockLine(state, left, size);
 }
 
-/** Sold-out piece page body line. */
-export function soldOutDetail(size = 5): string {
-  return size === 5
-    ? 'All five have found a home. This piece will not be made again.'
-    : `All ${size} have found a home. This piece will not be made again.`;
+export function soldOutDetail(size: number | null = null): string {
+  return size != null
+    ? `All ${size} have found a home. This piece will not be made again.`
+    : 'This piece has found a home. It will not be made again.';
 }
 
 export function sizeChipAria(size: string, quantityAvailable: number): string {
@@ -160,10 +167,6 @@ function joinAnd(items: string[]): string {
   return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-/**
- * Size summary under drop/category cards.
- * @param includeGone when true (drop page), append " S and XL are gone."
- */
 export function sizeSummary(
   variants: Pick<PieceVariant, 'size' | 'quantityAvailable'>[],
   opts: { includeGone?: boolean } = {},
@@ -186,13 +189,20 @@ export function sizeSummary(
   return line;
 }
 
+/** Drop/home left counter: sum of live inventory only (no invented capacity). */
 export function dropTotals(
-  pieces: { left: number; editionSize?: number }[],
+  pieces: { left: number; editionSize?: number | null }[],
 ): { left: number; capacity: number; label: string } {
   const left = pieces.reduce((s, p) => s + Math.max(0, p.left), 0);
-  const capacity = pieces.reduce((s, p) => s + editionSizeOf(p), 0);
-  return { left, capacity, label: `${left} of ${capacity}` };
+  const sizes = pieces.map((p) => editionSizeOf(p)).filter((n): n is number => n != null);
+  const capacity = sizes.length === pieces.length && pieces.length > 0
+    ? sizes.reduce((s, n) => s + n, 0)
+    : 0;
+  const label = capacity > 0 ? `${left} of ${capacity}` : String(left);
+  return { left, capacity, label };
 }
+
+export type EditionView = ReturnType<typeof describeEdition>;
 
 /** Convenience: compute left + state + copy for one piece. */
 export function describeEdition(
@@ -207,11 +217,13 @@ export function describeEdition(
     state,
     left,
     size,
+    showMeter: size != null && size > 0 && size <= 20,
     meter: meter(state, left, size),
     cardTag: cardTag(state, left, size),
     stockLine: stockLine(state, left, size),
     dropStockLine: dropStockLine(state, left, size),
     shortLine: shortLine(state, left, size),
     meterLine: meterLine(state, left, size),
+    soldOutDetail: soldOutDetail(size),
   };
 }

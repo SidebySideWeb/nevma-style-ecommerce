@@ -42,15 +42,19 @@ const imgStyle =
     >
     <span class="s-rule" aria-hidden="true" style="width: 120px"></span>
     <p style="margin: 0; max-width: 42ch; font-size: 19px; color: #3E3B35">{h.intro}</p>
-    <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
-      <span aria-hidden="true" style="width: 28px; height: 1px; background: #0B0B0C"></span>
-      <span style="font-size: 15px; color: #3E3B35"
-        ><DropLeftStat server:defer handles={pieceHandles} fallbackLabel={h.leftLabel}>
-          <strong style="color: #0B0B0C" slot="fallback">{h.leftLabel}</strong>
-        </DropLeftStat>
-        {' '}{h.statSuffix}</span
-      >
-    </div>
+    {
+      h.showLeftStat ? (
+        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+          <span aria-hidden="true" style="width: 28px; height: 1px; background: #0B0B0C"></span>
+          <span style="font-size: 15px; color: #3E3B35"
+            ><DropLeftStat server:defer handles={pieceHandles} fallbackLabel={h.leftLabel}>
+              <strong style="color: #0B0B0C" slot="fallback">{h.leftLabel}</strong>
+            </DropLeftStat>
+            {' '}{h.statSuffix}</span
+          >
+        </div>
+      ) : null
+    }
     <div style="display: flex; gap: 12px; flex-wrap: wrap"
       ><a href={h.primaryHref} class="s-btn s-btn-p"
         >{h.primaryLabel}{' '}
@@ -84,6 +88,7 @@ const imgStyle =
       server:defer
       handle={h.piece.handle}
       opensAt={opensAt}
+      editionSize={h.piece.edition.size}
       fallbackFilled={h.piece.edition.meter.filled}
       fallbackLine={h.piece.edition.stockLine}
       title={h.piece.title}

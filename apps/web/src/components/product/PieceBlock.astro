@@ -100,18 +100,26 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
         </button>
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-block: 1px solid #CFC7B8" aria-live="polite">
-        <div style="display: flex; align-items: center; gap: 12px">
-          <EditionPips
-            filled={p.edition.meter.filled}
-            total={p.edition.meter.total}
-            dashed={p.edition.meter.dashed}
-            pipSize={pipSize}
-          />
-          <strong style="font-size: 15.5px">{p.edition.stockLine}</strong>
-        </div>
-        <p style="margin: 0; font-size: 13.5px; color: #615D55">{p.stockSubline}</p>
-      </div>
+      {
+        p.edition.stockLine || p.stockSubline ? (
+          <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px 0; border-block: 1px solid #CFC7B8" aria-live="polite">
+            {
+              p.edition.stockLine ? (
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <EditionPips
+                    filled={p.edition.meter.filled}
+                    total={p.edition.meter.total}
+                    dashed={p.edition.meter.dashed}
+                    pipSize={pipSize}
+                  />
+                  <strong style="font-size: 15.5px">{p.edition.stockLine}</strong>
+                </div>
+              ) : null
+            }
+            <p style="margin: 0; font-size: 13.5px; color: #615D55">{p.stockSubline}</p>
+          </div>
+        ) : null
+      }
 
       {
         p.upcoming && p.countdown ? (

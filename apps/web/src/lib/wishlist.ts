@@ -218,7 +218,10 @@ export async function loadWishlist(cookieHeader: string | null): Promise<Wishlis
 
     if (edition.state === 'upcoming') {
       priceLabel = opensAt ? formatDayMonth(opensAt) : '';
-      stockLine = `Edition of ${edition.size} · opens ${formatTimeGmt(opensAt || now)} GMT`;
+      stockLine =
+        edition.size != null
+          ? `Edition of ${edition.size} · opens ${formatTimeGmt(opensAt || now)} GMT`
+          : `Opens ${formatTimeGmt(opensAt || now)} GMT`;
       tag = ui.stock.coming;
       cta = 'reminder';
     } else if (edition.state === 'sold-out') {

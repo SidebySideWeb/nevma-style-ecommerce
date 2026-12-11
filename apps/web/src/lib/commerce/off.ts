@@ -10,7 +10,7 @@ export function createOffProvider(
 ): CommerceProvider {
   function fromPhase1(handle: string): PieceCommerce {
     const state: EditionState = phase1States[handle] ?? 'upcoming';
-    const editionSize = 5;
+    const editionSize = null;
     let quantities: number[];
     switch (state) {
       case 'sold-out':

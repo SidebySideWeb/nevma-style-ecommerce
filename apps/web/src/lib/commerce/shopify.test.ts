@@ -55,7 +55,7 @@ describe('createShopifyProvider', () => {
     const piece = await p.getPiece('definition-tee-white');
     expect(piece).toMatchObject({
       handle: 'definition-tee-white',
-      editionSize: 5,
+      editionSize: null,
       price: { amount: '85.0', currency: 'EUR' },
     });
     expect(piece?.variants.find((v) => v.size === 'L')?.quantityAvailable).toBe(2);
@@ -104,7 +104,7 @@ describe('createShopifyProvider', () => {
 
     const piece = await createShopifyProvider().getPiece('wordmark-tee-bone');
     expect(piece?.variants[0]?.quantityAvailable).toBe(1);
-    expect(piece?.editionSize).toBe(5);
+    expect(piece?.editionSize).toBeNull();
   });
 
   it('returns an empty cart when no cart id is in context', async () => {

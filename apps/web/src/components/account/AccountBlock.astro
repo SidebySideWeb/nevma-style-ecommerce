@@ -24,8 +24,8 @@ function orderDate(iso: string): string {
   return formatDateShort(iso);
 }
 
-function ofFive(n?: number): string {
-  return n != null ? `N° ${n} of 5` : '';
+function editionNumber(n?: number): string {
+  return n != null ? `N° ${n}` : '';
 }
 ---
 
@@ -202,7 +202,7 @@ function ofFive(n?: number): string {
                             {line.number != null ? (
                               <>
                                 {' '}
-                                · <strong style="color: #0B0B0C">{ofFive(line.number)}</strong>
+                                · <strong style="color: #0B0B0C">{editionNumber(line.number)}</strong>
                               </>
                             ) : null}
                           </span>

@@ -15,7 +15,8 @@ export type PieceCommerce = {
   title?: string;
   published: boolean;
   price: Money | null;
-  editionSize: number;
+  /** Colourway total when known; null = hide edition counts. */
+  editionSize: number | null;
   variants: PieceVariant[];
 };
 

@@ -19,9 +19,17 @@ export const drop = defineType({
     defineField({ name: 'name', type: 'string', description: 'e.g. Definition', group: 'main', validation: (r) => r.required() }),
     defineField({ name: 'slug', type: 'slug', options: { source: 'code' }, group: 'main', validation: (r) => r.required() }),
     defineField({ name: 'opensAt', type: 'datetime', title: 'Opens / released at', description: 'Drives "coming" vs "released", the countdown and the announcement bar. London time is shown on the site.', group: 'main', validation: (r) => r.required() }),
+    defineField({
+      name: 'showCountdown',
+      type: 'boolean',
+      title: 'Show countdown',
+      description: 'When on, the home next-drop block and upcoming piece pages show the days/hours timer. Off by default.',
+      group: 'main',
+      initialValue: false,
+    }),
     defineField({ name: 'collection', type: 'reference', to: [{ type: 'collection' }], weak: true, title: 'Shopify collection', description: 'Synced by Sanity Connect. The collection that holds this drop\'s products.', group: 'main' }),
     defineField({ name: 'shopifyCollectionHandle', type: 'string', title: 'Shopify collection handle', description: 'Used until the collection is synced and picked above.', group: 'main' }),
-    defineField({ name: 'summary', type: 'text', rows: 3, title: 'Teaser text', description: 'Used on Home for the next drop, e.g. "An overshirt, a suede cap and a silk square, five of each. …"', group: 'main' }),
+    defineField({ name: 'summary', type: 'text', rows: 3, title: 'Teaser text', description: 'Used on Home for the next drop.', group: 'main' }),
     defineField({ name: 'intro', type: 'lineText', title: 'Intro (drop page)', group: 'main' }),
     defineField({
       name: 'pieces',
@@ -101,6 +109,14 @@ export const piece = defineType({
     defineField({ name: 'sizeGuide', type: 'sizeGuide', group: 'details' }),
     defineField({ name: 'care', type: 'text', rows: 2, group: 'details' }),
     defineField({ name: 'editionText', type: 'text', rows: 2, title: '"The edition" text', description: 'Leave empty to use the default from Site settings.', group: 'details' }),
+    defineField({
+      name: 'editionSize',
+      type: 'number',
+      title: 'Edition size',
+      description: 'Total pieces in this colourway, across all sizes. Leave empty to hide edition counts.',
+      group: 'details',
+      validation: (r) => r.integer().min(1),
+    }),
     defineField({ name: 'gallery', type: 'array', of: [defineArrayMember({ type: 'photo' })], description: 'Three slots in the design. The first photo is also the card image.', group: 'media', validation: (r) => r.min(1) }),
     defineField({ name: 'cardPhoto', type: 'photo', title: 'Card photo (optional)', description: 'Overrides the first gallery photo on cards.', group: 'media' }),
     defineField({ name: 'film', type: 'object', group: 'media', fields: [

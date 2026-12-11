@@ -12,12 +12,13 @@ interface Props {
 
 const {
   filled,
-  total = 5,
+  total = 0,
   class: className,
   dashed = false,
   pipSize,
 } = Astro.props;
-const n = Math.max(0, Math.min(total, filled));
+const safeTotal = Math.max(0, total);
+const n = Math.max(0, Math.min(safeTotal, filled));
 const style = pipSize
   ? `${pipSize}; border-style: ${dashed ? 'dashed' : 'solid'}`
   : dashed
@@ -25,10 +26,12 @@ const style = pipSize
     : undefined;
 ---
 
-<span class:list={['s-ed', className]} aria-hidden="true">
-  {
-    Array.from({ length: total }, (_, i) => (
-      <span class:list={['s-pip', { on: i < n }]} style={style} />
-    ))
-  }
-</span>
+{
+  safeTotal > 0 ? (
+    <span class:list={['s-ed', className]} aria-hidden="true">
+      {Array.from({ length: safeTotal }, (_, i) => (
+        <span class:list={['s-pip', { on: i < n }]} style={style} />
+      ))}
+    </span>
+  ) : null
+}
