@@ -17,27 +17,31 @@ export type ImageSlot = {
 /** Common responsive slots used across the design. */
 export const slots = {
   hero: {
-    width: 1200,
-    height: 1500,
-    widths: [640, 960, 1200, 1600],
+    width: 1600,
+    height: 2000,
+    widths: [640, 960, 1200, 1600, 2000],
     sizes: '(max-width: 768px) 100vw, 56vw',
+    quality: 82,
   },
   gallery: {
+    width: 1200,
+    height: 1500,
+    widths: [480, 720, 960, 1280, 1600],
+    sizes: '(max-width: 768px) 100vw, 48vw',
+    quality: 82,
+  },
+  // .s-trio: 1 / 2 / 3 cols — sizes must match real CSS width or the browser picks a soft srcset.
+  card: {
     width: 960,
     height: 1200,
-    widths: [480, 720, 960, 1280],
-    sizes: '(max-width: 768px) 100vw, 48vw',
-  },
-  card: {
-    width: 640,
-    height: 800,
-    widths: [320, 480, 640, 960],
-    sizes: '(max-width: 768px) 50vw, 22vw',
+    widths: [480, 640, 800, 960, 1200, 1600],
+    sizes: '(max-width: 699px) 100vw, (max-width: 1099px) 50vw, 33vw',
+    quality: 85,
   },
   thumb: {
     width: 92,
     height: 116,
-    widths: [46, 92, 138],
+    widths: [46, 92, 138, 184],
     sizes: '46px',
   },
   story: {
@@ -45,12 +49,14 @@ export const slots = {
     height: 800,
     widths: [640, 960, 1200, 1600],
     sizes: '(max-width: 768px) 100vw, 60vw',
+    quality: 82,
   },
   world: {
     width: 800,
     height: 1000,
     widths: [400, 640, 800, 1200],
     sizes: '(max-width: 768px) 100vw, 40vw',
+    quality: 82,
   },
 } as const satisfies Record<string, ImageSlot>;
 
@@ -177,7 +183,7 @@ export function resolvePhoto(
   const objectPosition = objectPositionFrom(photo?.position, image.hotspot);
   const zoom = photo?.zoom && photo.zoom > 1 ? photo.zoom : 1;
   const widths = slot.widths ?? [slot.width];
-  const quality = slot.quality ?? 75;
+  const quality = slot.quality ?? 82;
 
   const b = builder();
   const source = imageSource(image);

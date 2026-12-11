@@ -25,6 +25,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 11 Dec: category pages with only sold-out pieces use the "N pieces · 0 available" eyebrow (not "Arrives …"). The old empty-date `formatDayMon('')` path threw and the catch turned the whole category into a 404.
 - DECIDED 11 Dec: card/feature photos use `pickCardPhoto` — an empty `cardPhoto` stub (tone only, no asset) must not block `gallery[0]`. Home was showing grey placeholders while galleries had real images.
 - DECIDED 11 Dec: `piece.editionSize` (Sanity, optional) drives edition copy and meters; no default of 5. Empty = hide edition counts. Sold-out / archive styling only after the drop is open. Home left-stat is live inventory sum and only when the drop is open. `drop.showCountdown` (default false) gates the next-drop / upcoming piece timers.
+- DECIDED 11 Dec: card image `sizes` must match `.s-trio` (100vw / 50vw / 33vw). The old `22vw` made the browser pick ~480px sources for ~600px cards and looked soft/pixelated. Upload masters ≥ 1600px on the long edge when possible (many current assets are 1200×1200).
 
 
 ## Proposed in this kit

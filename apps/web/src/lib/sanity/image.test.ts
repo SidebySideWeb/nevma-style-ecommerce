@@ -67,7 +67,7 @@ describe('image helper', () => {
     expect(resolved!.height).toBe(2500);
     expect(resolved!.sizes).toBe(slots.card.sizes);
     expect(resolved!.src).toContain('abc.jpg');
-    expect(resolved!.srcset).toContain('640w');
+    expect(resolved!.srcset).toContain('960w');
   });
 
   it('uses hotspot for object-position when position is empty', () => {
