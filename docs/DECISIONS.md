@@ -26,6 +26,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 11 Dec: card/feature photos use `pickCardPhoto` — an empty `cardPhoto` stub (tone only, no asset) must not block `gallery[0]`. Home was showing grey placeholders while galleries had real images.
 - DECIDED 11 Dec: `piece.editionSize` (Sanity, optional) drives edition copy and meters; no default of 5. Empty = hide edition counts. Sold-out / archive styling only after the drop is open. Home left-stat is live inventory sum and only when the drop is open. `drop.showCountdown` (default false) gates the next-drop / upcoming piece timers.
 - DECIDED 11 Dec: card image `sizes` must match `.s-trio` (100vw / 50vw / 33vw). The old `22vw` made the browser pick ~480px sources for ~600px cards and looked soft/pixelated. Upload masters ≥ 1600px on the long edge when possible (many current assets are 1200×1200).
+- DECIDED 11 Dec (client): upcoming product pages show colour swatches and size chips as **reference** (looks like the open buy box) but sizes are not selectable, stock/sold-out styling is off, and there is no add-to-bag — notify remains the CTA. Size list falls back to `piece.sizeGuide.sizes` when Shopify variants are not visible yet.
 
 
 ## Proposed in this kit

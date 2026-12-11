@@ -310,14 +310,26 @@ function mapPiece(
   const defaults = raw.defaults?.pieceDefaults;
   const next = raw.nextDrop;
 
-  const sizes: PieceSizeChip[] = commerceSized.variants.map((v: PieceVariant) => ({
+  const variantSizes: PieceSizeChip[] = commerceSized.variants.map((v: PieceVariant) => ({
     size: v.size,
     variantId: v.id,
-    qty: v.quantityAvailable,
+    qty: upcoming ? 0 : v.quantityAvailable,
     soldOut: !upcoming && v.quantityAvailable <= 0,
     lastOne: !upcoming && v.quantityAvailable === 1,
-    aria: sizeChipAria(v.size, v.quantityAvailable),
+    aria: upcoming ? v.size : sizeChipAria(v.size, v.quantityAvailable),
   }));
+  // Unpublished Shopify products often have no Storefront variants yet — use the size guide.
+  const sizes: PieceSizeChip[] =
+    variantSizes.length > 0
+      ? variantSizes
+      : (p.sizeGuide?.sizes || []).map((size) => ({
+          size,
+          variantId: '',
+          qty: 0,
+          soldOut: false,
+          lastOne: false,
+          aria: size,
+        }));
 
   const colours: PieceColourSwatch[] = [
     {
@@ -333,8 +345,9 @@ function mapPiece(
       .map((o) => {
         const oc = related.get(o.handle!);
         const otherSold =
-          o.phase1State === 'sold-out' ||
-          (oc ? describeEdition(oc, undefined, now).state === 'sold-out' : false);
+          !upcoming &&
+          (o.phase1State === 'sold-out' ||
+            (oc ? describeEdition(oc, undefined, now).state === 'sold-out' : false));
         return {
           colour: o.colour!,
           swatch: o.swatch || '#D6CBB5',

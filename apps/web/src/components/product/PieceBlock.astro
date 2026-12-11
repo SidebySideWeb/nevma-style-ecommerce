@@ -153,33 +153,70 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
       }
 
       {
+        !p.soldOut && p.colours.length ? (
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <p class="s-eb" style="font-size: 11px; color: #0B0B0C"
+              >{ui.product.colour} · <span style="color: #615D55">{p.colour}</span></p
+            >
+            <div style="display: flex; gap: 10px">
+              {
+                p.colours.map((c) => (
+                  <a
+                    href={c.href}
+                    class:list={['s-sw', { out: c.soldOut }]}
+                    aria-current={c.current ? 'true' : undefined}
+                    aria-label={c.aria}
+                  >
+                    <span
+                      style={
+                        c.soldOut
+                          ? `background: ${c.swatch}`
+                          : `background: ${c.swatch}; border: 1px solid #CFC7B8`
+                      }
+                    />
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+        ) : null
+      }
+
+      {
+        !p.soldOut && p.upcoming && p.sizes.length ? (
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <p
+              class="s-eb"
+              style="font-size: 11px; color: #0B0B0C; margin: 0; display: flex; justify-content: space-between"
+              >{ui.product.size}{' '}
+              <a
+                href="#info-title"
+                class="s-ul"
+                style="font-family: 'Nunito Sans', sans-serif; letter-spacing: 0; text-transform: none; font-size: 13.5px; font-weight: 400; padding-bottom: 2px"
+                >{ui.product.sizeGuide}</a
+              ></p
+            >
+            <div
+              style="display: flex; gap: 8px; flex-wrap: wrap"
+              role="list"
+              aria-label={ui.product.size}
+            >
+              {
+                p.sizes.map((s) => (
+                  <span class="s-chip" role="listitem" aria-label={s.aria} style="pointer-events: none">
+                    {s.size}
+                  </span>
+                ))
+              }
+            </div>
+            <p style="margin: 0; font-size: 13.5px; color: #3E3B35">{ui.product.sizesReferenceNote}</p>
+          </div>
+        ) : null
+      }
+
+      {
         !p.soldOut && !p.upcoming ? (
           <>
-            <div style="display: flex; flex-direction: column; gap: 12px">
-              <p class="s-eb" style="font-size: 11px; color: #0B0B0C"
-                >{ui.product.colour} · <span style="color: #615D55">{p.colour}</span></p
-              >
-              <div style="display: flex; gap: 10px">
-                {
-                  p.colours.map((c) => (
-                    <a
-                      href={c.href}
-                      class:list={['s-sw', { out: c.soldOut }]}
-                      aria-current={c.current ? 'true' : undefined}
-                      aria-label={c.aria}
-                    >
-                      <span
-                        style={
-                          c.soldOut
-                            ? `background: ${c.swatch}`
-                            : `background: ${c.swatch}; border: 1px solid #CFC7B8`
-                        }
-                      />
-                    </a>
-                  ))
-                }
-              </div>
-            </div>
             <form method="post" action="/api/cart" data-buy-form style="display: contents">
               <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
                 <legend

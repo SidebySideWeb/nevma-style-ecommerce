@@ -99,6 +99,9 @@ export const ui = {
     sizeGuide: 'Size guide',
     colour: 'Colour',
     size: 'Size',
+    /** Upcoming PDP: colours/sizes visible, not selectable, no stock. */
+    sizesReferenceNote: 'Shown for reference. Sizes open with the drop.',
+
     jumpToPhoto: 'Jump to photo',
     photoN: (n: number) => `Photo ${n}`,
     photosOf: (name: string) => `Photos of ${name}`,
