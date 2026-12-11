@@ -403,8 +403,9 @@ function mapPiece(
     upcoming,
     soldOut,
     edition,
+    // Upcoming: hide the "Opens … GMT. One per customer." line (countdown is separate, gated by drop.showCountdown).
     stockSubline: upcoming
-      ? `${formatOpensDayTime(opensAt)}. ${ui.product.onePerCustomer}`
+      ? ''
       : soldOut
         ? soldOutDetail(edition.size)
         : edition.size != null

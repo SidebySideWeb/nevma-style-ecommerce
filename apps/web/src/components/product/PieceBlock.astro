@@ -116,7 +116,11 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
                 </div>
               ) : null
             }
-            <p style="margin: 0; font-size: 13.5px; color: #615D55">{p.stockSubline}</p>
+            {
+              p.stockSubline ? (
+                <p style="margin: 0; font-size: 13.5px; color: #615D55">{p.stockSubline}</p>
+              ) : null
+            }
           </div>
         ) : null
       }
