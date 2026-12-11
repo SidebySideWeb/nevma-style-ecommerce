@@ -10,7 +10,8 @@ import {
   formatDayMonthYear,
   formatOpensLong,
   formatReleasedLong,
-  formatSitePrice,
+  hasPositivePrice,
+  listPriceLabel,
 } from './commerce/format';
 import type { PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
@@ -162,10 +163,11 @@ function buildRows(
       const photo = pickCardPhoto(p.cardPhoto, p.gallery0);
       const soldOut = edition.state === 'sold-out';
       const pieceUpcoming = edition.state === 'upcoming';
-      const price =
-        pieceUpcoming || !c.price
-          ? null
-          : formatSitePrice(c.price.amount, c.price.currency);
+      const price = pieceUpcoming
+        ? ui.product.priceRevealed
+        : hasPositivePrice(c.price)
+          ? listPriceLabel(c.price)
+          : null;
       return {
         title,
         handle,

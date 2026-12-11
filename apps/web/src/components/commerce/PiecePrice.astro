@@ -1,24 +1,40 @@
 ---
-import { formatSitePrice } from '../../lib/commerce/format';
+import { listPriceLabel } from '../../lib/commerce/format';
+import { describeEdition } from '../../lib/commerce/edition';
 import { createCommerceProvider } from '../../lib/commerce/provider';
 import { fixtureFlagsFromCookie } from '../../lib/chrome';
+import { nowMs } from '../../lib/now';
+import { ui } from '../../content/ui';
 
 interface Props {
   handle: string;
   fallbackPrice: string;
+  opensAt?: string | null;
   class?: string;
   style?: string;
 }
 
-const { handle, fallbackPrice, class: className = 's-price', style = 'font-size: 15px' } =
-  Astro.props;
+const {
+  handle,
+  fallbackPrice,
+  opensAt,
+  class: className = 's-price',
+  style = 'font-size: 15px',
+} = Astro.props;
 const provider = createCommerceProvider({
   fixtureFlags: fixtureFlagsFromCookie(Astro.request.headers.get('cookie')),
 });
 const piece = await provider.getPiece(handle);
-const price = piece?.price
-  ? formatSitePrice(piece.price.amount, piece.price.currency)
-  : fallbackPrice;
+const upcoming = piece
+  ? describeEdition(piece, opensAt, nowMs()).state === 'upcoming'
+  : Boolean(opensAt && Date.parse(opensAt) > nowMs());
+const price = piece
+  ? listPriceLabel(piece.price, {
+      upcoming,
+      revealed: ui.product.priceRevealed,
+      empty: fallbackPrice || ui.product.priceRevealed,
+    })
+  : fallbackPrice || ui.product.priceRevealed;
 ---
 
 <span class={className} style={style}>{price}</span>

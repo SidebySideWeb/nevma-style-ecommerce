@@ -14,6 +14,8 @@ import {
   formatReleasedLong,
   formatReleasedShort,
   formatSitePrice,
+  hasPositivePrice,
+  listPriceLabel,
   formatTimeGmt,
 } from './format';
 
@@ -35,6 +37,16 @@ describe('format vs design/build/text.json', () => {
     expect(text.home['the-pieces']).toContain('€85');
     expect(text.home['the-pieces']).toContain('€75');
     expect(formatOrderPrice('166.00')).toBe('€166.00');
+  });
+
+  it('list prices never show €0 before the drop', () => {
+    expect(hasPositivePrice({ amount: '0' })).toBe(false);
+    expect(hasPositivePrice({ amount: '85.00' })).toBe(true);
+    expect(listPriceLabel({ amount: '0.00', currency: 'EUR' }, { upcoming: true })).toBe(
+      'Price revealed at the drop',
+    );
+    expect(listPriceLabel({ amount: '0' }, { upcoming: false, empty: '' })).toBe('');
+    expect(listPriceLabel({ amount: '85.00', currency: 'EUR' })).toBe('€85');
   });
 
   it('formats London dates from the design', () => {

@@ -1,6 +1,6 @@
 import { createCommerceProvider } from './commerce/provider';
 import { describeEdition, mergeEditionSize, sizeSummary } from './commerce/edition';
-import { formatDayMonth, formatSitePrice } from './commerce/format';
+import { formatDayMonth, listPriceLabel } from './commerce/format';
 import type { PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
 import { nowMs } from './now';
@@ -155,10 +155,10 @@ function toCard(
   };
   const edition = describeEdition(c, opensAt, now);
   const photo = withLocalSrc(handle, pickCardPhoto(p.cardPhoto, p.gallery0));
-  const priceLabel =
-    edition.state === 'upcoming' || !c.price
-      ? ui.pieces.priceHidden
-      : formatSitePrice(c.price.amount, c.price.currency);
+  const priceLabel = listPriceLabel(c.price, {
+    upcoming: edition.state === 'upcoming',
+    revealed: ui.product.priceRevealed,
+  });
   return {
     title,
     handle,

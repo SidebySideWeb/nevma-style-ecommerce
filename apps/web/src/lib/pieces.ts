@@ -4,7 +4,7 @@ import {
   editionSizeOf,
   mergeEditionSize,
 } from './commerce/edition';
-import { formatSitePrice } from './commerce/format';
+import { listPriceLabel } from './commerce/format';
 import type { EditionState, PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
 import { nowMs } from './now';
@@ -181,10 +181,10 @@ function buildRows(
       const edition = describeEdition(c, opensAt, now);
       const bucket = filterBucket(edition.state);
       const upcoming = edition.state === 'upcoming';
-      const priceLabel =
-        upcoming || !c.price
-          ? ui.pieces.priceHidden
-          : formatSitePrice(c.price.amount, c.price.currency);
+      const priceLabel = listPriceLabel(c.price, {
+        upcoming,
+        revealed: ui.product.priceRevealed,
+      });
       const dayMon = opensAt ? formatDayMon(opensAt) : '';
       const dropLabel = upcoming && dayMon ? `${code} · ${dayMon}` : code;
       const editionLine = edition.shortLine;

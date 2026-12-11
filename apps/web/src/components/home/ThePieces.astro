@@ -61,7 +61,12 @@ const { pieces: p, opensAt } = Astro.props;
                 <span class="s-name" style="font-size: 13.5px">
                   {card.title}
                 </span>
-                <PiecePrice server:defer handle={card.handle} fallbackPrice={card.price}>
+                <PiecePrice
+                  server:defer
+                  handle={card.handle}
+                  opensAt={opensAt}
+                  fallbackPrice={card.price}
+                >
                   <span class="s-price" style="font-size: 15px" slot="fallback">
                     {card.price}
                   </span>

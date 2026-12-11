@@ -6,7 +6,7 @@ import {
   leftCount,
   mergeEditionSize,
 } from './commerce/edition';
-import { formatReleasedShort, formatSitePrice } from './commerce/format';
+import { formatReleasedShort, listPriceLabel } from './commerce/format';
 import type { PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
 import { nowMs } from './now';
@@ -277,10 +277,10 @@ function buildCards(
         editionSize: mergeEditionSize(p.editionSize, base.editionSize),
       };
       const edition = describeEdition(c, pieceOpensAt, now);
-      const price =
-        edition.state === 'upcoming' || !c.price
-          ? ''
-          : formatSitePrice(c.price.amount, c.price.currency);
+      const price = listPriceLabel(c.price, {
+        upcoming: edition.state === 'upcoming',
+        revealed: ui.product.priceRevealed,
+      });
       const photo = piecePhoto(p, localPhoto(`/images/${handle}.jpg`, '', 'center', 'bone'));
       return {
         title,

@@ -31,6 +31,29 @@ export function formatSitePrice(amount: string | number, currency = 'EUR'): stri
   return formatted.replace(/\.00$/, '');
 }
 
+/** Positive Shopify amount only — 0 / missing is not a real list price. */
+export function hasPositivePrice(
+  price: { amount: string | number } | null | undefined,
+): boolean {
+  if (!price) return false;
+  const n = typeof price.amount === 'number' ? price.amount : Number.parseFloat(price.amount);
+  return Number.isFinite(n) && n > 0;
+}
+
+/**
+ * List/card price: upcoming → "Price revealed at the drop"; positive amount → €N;
+ * never formats €0.
+ */
+export function listPriceLabel(
+  price: { amount: string | number; currency?: string } | null | undefined,
+  opts: { upcoming?: boolean; revealed?: string; empty?: string } = {},
+): string {
+  const revealed = opts.revealed || 'Price revealed at the drop';
+  if (opts.upcoming) return revealed;
+  if (!hasPositivePrice(price)) return opts.empty ?? '';
+  return formatSitePrice(price!.amount, price!.currency || 'EUR');
+}
+
 /** Order total: keep decimals — "€166.00". */
 export function formatOrderPrice(amount: string | number, currency = 'EUR'): string {
   const n = typeof amount === 'number' ? amount : Number.parseFloat(amount);
