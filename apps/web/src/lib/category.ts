@@ -9,7 +9,7 @@ import { sanityConfigured, sanityFetch } from './sanity/client';
 import { categoryQuery } from './sanity/queries';
 import type { Photo } from './sanity/types';
 import { hasPhotoImage, TONE_BG } from './sanity/image';
-import { filterBucket, formatDayMon } from './pieces';
+import { filterBucket } from './pieces';
 import { ui } from '../content/ui';
 
 export type CategoryChip = {
@@ -230,17 +230,18 @@ function mapCategory(
   }
 
   const availableCount = live.length;
-  const eyebrow = featured
-    ? ui.category.piecesAvailable(cards.length, availableCount)
-    : (() => {
-        const rawPiece = upcoming[0]
-          ? (raw.pieces || []).find((p) => p.handle === upcoming[0]!.handle)
-          : null;
-        const opensAt = rawPiece?.opensAt || rawPiece?.drop?.opensAt || null;
-        const code = upcoming[0]?.dropCode || '';
-        const day = opensAt ? formatDayMonth(opensAt) : formatDayMon(opensAt || '');
-        return ui.category.arrives(day || '', code);
-      })();
+  // Live or archive-only: "N pieces · M available". Coming-only: "Arrives …".
+  // Never call formatDayMon with an empty date — that threw and 404'd the page.
+  const eyebrow = (() => {
+    if (featured || !upcoming[0]) {
+      return ui.category.piecesAvailable(cards.length, availableCount);
+    }
+    const rawPiece = (raw.pieces || []).find((p) => p.handle === upcoming[0]!.handle);
+    const opensAt = rawPiece?.opensAt || rawPiece?.drop?.opensAt || null;
+    const code = upcoming[0]?.dropCode || '';
+    const day = opensAt ? formatDayMonth(opensAt) : '';
+    return ui.category.arrives(day, code);
+  })();
 
   const chips: CategoryChip[] = (raw.categories || [])
     .filter((c) => c.slug && c.name)

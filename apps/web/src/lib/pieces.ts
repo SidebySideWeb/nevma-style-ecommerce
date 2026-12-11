@@ -88,9 +88,11 @@ function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
 
-/** "4 Dec" - archive coming drop label (design). */
+/** "4 Dec" - archive coming drop label (design). Empty/invalid → "". */
 export function formatDayMon(input: string | number | Date): string {
+  if (input === '' || input == null) return '';
   const d = typeof input === 'object' && !(input instanceof Date) ? new Date(String(input)) : new Date(input);
+  if (Number.isNaN(d.getTime())) return '';
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/London',
     day: 'numeric',

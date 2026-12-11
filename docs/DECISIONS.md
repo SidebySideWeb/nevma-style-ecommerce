@@ -22,6 +22,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 7 Dec: piece GROQ must return `_id` so piece-level notify forms post `pieceId` (drop already open). Orphan notify docs without drop/piece never get confirm or open mail. `/api/notify` also resolves `pieceHandle` when the hidden id is missing, and refuses empty targets.
 - DECIDED 10 Dec: all Studio refs *to* `piece` (drop.pieces, otherColours, wearWith.pieces, home hero) are weak so editors can unpublish/delete a piece without first clearing every list. Tidy empty slots afterwards.
 - DECIDED 11 Dec: Turnstile widgets use `data-size="flexible"` + `data-appearance="interaction-only"` (not `invisible` — Cloudflare rejects that size now). Vercel adapter `webAnalytics.enabled` so `/_vercel/insights/script.js` exists after consent.
+- DECIDED 11 Dec: category pages with only sold-out pieces use the "N pieces · 0 available" eyebrow (not "Arrives …"). The old empty-date `formatDayMon('')` path threw and the catch turned the whole category into a 404.
 
 
 ## Proposed in this kit
