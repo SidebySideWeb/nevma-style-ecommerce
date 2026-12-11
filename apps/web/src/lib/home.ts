@@ -12,6 +12,7 @@ import { nowMs } from './now';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { homeQuery } from './sanity/queries';
 import type { Photo } from './sanity/types';
+import { pickCardPhoto } from './sanity/image';
 import { ui } from '../content/ui';
 
 export type HomePieceCard = {
@@ -235,7 +236,7 @@ function tagStyle(state: ReturnType<typeof describeEdition>['state']): string {
 }
 
 function piecePhoto(p: RawPiece | null | undefined, fallback: Photo): Photo {
-  return p?.cardPhoto || p?.gallery0 || fallback;
+  return pickCardPhoto(p?.cardPhoto, p?.gallery0) || fallback;
 }
 
 function commerceMap(

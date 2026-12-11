@@ -11,7 +11,7 @@ import { isCommerceMock } from './server/env';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { piecesQuery } from './sanity/queries';
 import type { Photo } from './sanity/types';
-import { hasPhotoImage, TONE_BG } from './sanity/image';
+import { hasPhotoImage, pickCardPhoto, TONE_BG } from './sanity/image';
 import { ui } from '../content/ui';
 
 export type PiecesFilter = 'all' | 'available' | 'coming' | 'sold-out';
@@ -135,12 +135,6 @@ function toneBg(photo: Photo | null | undefined): string {
   return (t && TONE_BG[t as keyof typeof TONE_BG]) || TONE_BG.ink;
 }
 
-function pickPhoto(card: Photo | null | undefined, gallery0: Photo | null | undefined): Photo | null {
-  if (hasPhotoImage(card)) return card!;
-  if (hasPhotoImage(gallery0)) return gallery0!;
-  return card || gallery0 || null;
-}
-
 /** Mock/fidelity: STYLE 001 uses local stand-ins; STYLE 002 stays [Photo] like the boards. */
 function withLocalSrc(handle: string, photo: Photo | null): Photo | null {
   if (!isCommerceMock()) return photo;
@@ -191,7 +185,7 @@ function buildRows(
       const galleryEditionLine = upcoming
         ? `${editionLine} · ${dropLabel}`
         : `${edition.cardTag} · ${code}`;
-      const photo = withLocalSrc(handle, pickPhoto(p.cardPhoto, p.gallery0));
+      const photo = withLocalSrc(handle, pickCardPhoto(p.cardPhoto, p.gallery0));
       const hasImage = hasPhotoImage(photo);
       const numberPad = pad2(number);
       return {

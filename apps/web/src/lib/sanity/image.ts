@@ -149,6 +149,19 @@ export function hasPhotoImage(photo: Photo | undefined | null): boolean {
 }
 
 /**
+ * Card slots: use cardPhoto only when it has an asset; otherwise first gallery frame.
+ * Empty cardPhoto stubs (tone/placeholder only) must not block gallery images.
+ */
+export function pickCardPhoto(
+  card: Photo | null | undefined,
+  gallery0: Photo | null | undefined,
+): Photo | null {
+  if (hasPhotoImage(card)) return card!;
+  if (hasPhotoImage(gallery0)) return gallery0!;
+  return card || gallery0 || null;
+}
+
+/**
  * Build CDN URLs for a photo slot: width/height/srcset/sizes and object-position.
  */
 export function resolvePhoto(

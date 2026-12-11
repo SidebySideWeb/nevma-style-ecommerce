@@ -20,7 +20,7 @@ import {
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { bagQuery } from './sanity/queries';
 import type { Photo } from './sanity/types';
-import { hasPhotoImage, TONE_BG } from './sanity/image';
+import { hasPhotoImage, pickCardPhoto, TONE_BG } from './sanity/image';
 import { ui } from '../content/ui';
 
 export type BagLineView = {
@@ -167,7 +167,7 @@ async function pieceMeta(
     );
     for (const r of rows) {
       if (!r.handle) continue;
-      let photo = r.cardPhoto || r.gallery0 || null;
+      let photo = pickCardPhoto(r.cardPhoto, r.gallery0);
       if (isCommerceMock() && LOCAL_SRC[r.handle]) {
         photo = localPhoto(r.handle);
       }

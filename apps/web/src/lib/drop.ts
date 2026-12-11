@@ -18,6 +18,7 @@ import { sanityConfigured, sanityFetch } from './sanity/client';
 import { dropQuery } from './sanity/queries';
 import { lineTextToHtml } from './sanity/prose';
 import type { Photo, Prose } from './sanity/types';
+import { pickCardPhoto } from './sanity/image';
 import { ui } from '../content/ui';
 
 export type DropPieceRow = {
@@ -151,7 +152,7 @@ function buildRows(
           variants: [],
         } satisfies PieceCommerce);
       const edition = describeEdition(c, pieceOpensAt, now);
-      const photo = p.cardPhoto || p.gallery0 || null;
+      const photo = pickCardPhoto(p.cardPhoto, p.gallery0);
       const soldOut = edition.state === 'sold-out';
       const pieceUpcoming = edition.state === 'upcoming';
       const price =

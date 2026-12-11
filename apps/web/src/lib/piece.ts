@@ -19,7 +19,7 @@ import { fixtureFlagsFromCookie } from './chrome';
 import { nowMs } from './now';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { pieceQuery } from './sanity/queries';
-import { TONE_BG } from './sanity/image';
+import { hasPhotoImage, pickCardPhoto, TONE_BG } from './sanity/image';
 import type { Photo } from './sanity/types';
 import { ui } from '../content/ui';
 
@@ -261,8 +261,8 @@ function mapWearCards(
       const opensAt = p.opensAt || p.drop?.opensAt;
       const edition = describeEdition(c, opensAt, now);
       const upcoming = edition.state === 'upcoming';
-      const photo = p.cardPhoto || p.gallery0 || null;
-      const hasImg = Boolean(photo?.image?.asset?._id || photo?.image?.asset?.url);
+      const photo = pickCardPhoto(p.cardPhoto, p.gallery0);
+      const hasImg = hasPhotoImage(photo);
       const baseName = p.title!.split('·')[0]?.trim() || p.title!;
       return {
         title: wearTitle(p.title!, p.drop?.code, upcoming),
