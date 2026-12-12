@@ -29,6 +29,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 11 Dec (client): upcoming product pages show colour swatches and size chips as **reference** (looks like the open buy box) but sizes are not selectable, stock/sold-out styling is off, and there is no add-to-bag — notify remains the CTA. Size list falls back to `piece.sizeGuide.sizes` when Shopify variants are not visible yet.
 - DECIDED 12 Dec: `siteSettings.pieceDefaults.filmDefault` holds the shared “The art of the edition” film (video + .vtt). Piece pages use the piece’s own film when set; otherwise the site default.
 - DECIDED 12 Dec: CSP `media-src` must allow `https://cdn.sanity.io` (and `blob:`) so product-page films play; without it `default-src 'self'` blocks the MP4.
+- DECIDED 12 Dec (client): product “wear it with” block heading copy is **Find more** (`ui.product.wearItWith`; design/build text updated to match).
 
 
 ## Proposed in this kit

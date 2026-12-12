@@ -114,7 +114,7 @@ export const ui = {
     payment: 'Payment',
     keepExploring: 'Keep exploring',
     allPieces: 'All pieces',
-    wearItWith: 'Wear it with',
+    wearItWith: 'Find more',
     aboutThisPiece: 'About this piece',
     hearFirst: 'Hear first about the next drop',
     emailWhenOpens: 'Email me when it opens',
