@@ -245,18 +245,26 @@ function initFilm() {
   for (const root of document.querySelectorAll<HTMLElement>('[data-film]')) {
     const play = root.querySelector<HTMLButtonElement>('[data-film-play]');
     const video = root.querySelector<HTMLVideoElement>('[data-film-video]');
-    if (!play) continue;
+    const poster = root.querySelector<HTMLElement>('[data-film-poster]');
+    if (!play || !video) continue;
+
+    const hideChrome = () => {
+      play.remove();
+      poster?.remove();
+    };
+
     play.addEventListener('click', async () => {
-      if (!video) return;
       video.hidden = false;
-      play.hidden = true;
+      hideChrome();
       try {
         await video.play();
       } catch {
-        // Autoplay/policy failure: leave controls visible so the shopper can press play.
+        // Policy blocked play(): native controls still let them start.
         video.controls = true;
       }
     });
+
+    video.addEventListener('play', hideChrome, { once: true });
   }
 }
 

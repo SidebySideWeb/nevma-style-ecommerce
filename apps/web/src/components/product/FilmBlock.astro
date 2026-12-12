@@ -41,10 +41,11 @@ const posterSrc = isCommerceMock()
       {
         posterSrc ? (
           <img
+            data-film-poster
             src={posterSrc}
             alt=""
             loading="lazy"
-            style="width: 100%; height: 100%; object-fit: cover; opacity: 0.45; display: block"
+            style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.45; display: block"
           />
         ) : null
       }
@@ -59,25 +60,23 @@ const posterSrc = isCommerceMock()
             style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000"
           >
             <source src={f.videoUrl} type="video/mp4" />
-            {f.captionsUrl ? (
-              <track kind="captions" src={f.captionsUrl} srclang="en" label="English" default />
-            ) : null}
           </video>
         ) : null
       }
-      <button
-        type="button"
-        aria-label={playLabel}
-        data-film-play
-        style="position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; border: 1px solid #F5F5F7; background: rgba(0,0,0,0.4); color: #F5F5F7; cursor: pointer; display: inline-flex; align-items: center; justify-content: center"
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-          ><path d="M8 5.5v13l10.5-6.5z"></path></svg
-        >
-      </button>
-      <span style="position: absolute; left: 20px; bottom: 16px; font-size: 13px; color: #D2D2DA"
-        >{f.caption}</span
-      >
+      {
+        f.videoUrl ? (
+          <button
+            type="button"
+            aria-label={playLabel}
+            data-film-play
+            style="position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; border: 1px solid #F5F5F7; background: rgba(0,0,0,0.4); color: #F5F5F7; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; z-index: 2"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+              ><path d="M8 5.5v13l10.5-6.5z"></path></svg
+            >
+          </button>
+        ) : null
+      }
     </div>
   </div>
 </section>
