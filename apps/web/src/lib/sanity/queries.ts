@@ -55,7 +55,11 @@ const siteSettingsDefaults = `*[_id == "siteSettings"][0]{
   pieceDefaults{
     editionText, deliveryText, paymentText, buyNote, deliveryLine,
     keepExploring[]{label, href, photo${photoProjection}},
-    filmDefault{eyebrow, title, text, caption, poster${photoProjection}}
+    filmDefault{
+      eyebrow, title, text, caption, poster${photoProjection},
+      "videoUrl": video.asset->url,
+      "captionsUrl": captionsVtt.asset->url
+    }
   },
   notify{homeNote, letterOptIn, privacyNote, pieceDone},
   services[]{title, text, link${linkProjection}}

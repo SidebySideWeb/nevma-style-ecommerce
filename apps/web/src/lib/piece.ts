@@ -215,6 +215,8 @@ type RawBundle = {
         text?: string;
         caption?: string;
         poster?: Photo;
+        videoUrl?: string;
+        captionsUrl?: string;
       } | null;
     };
     notify?: { pieceDone?: string };
@@ -456,8 +458,8 @@ function mapPiece(
       text: filmSrc?.text || '',
       caption: filmSrc?.caption || '[Film · 0:24, muted, captions on]',
       poster: filmSrc && 'poster' in filmSrc ? filmSrc.poster || null : null,
-      videoUrl: p.film?.videoUrl || null,
-      captionsUrl: p.film?.captionsUrl || null,
+      videoUrl: p.film?.videoUrl || defaults?.filmDefault?.videoUrl || null,
+      captionsUrl: p.film?.captionsUrl || defaults?.filmDefault?.captionsUrl || null,
     },
     wearWith: p.wearWith?.pieces?.length
       ? {

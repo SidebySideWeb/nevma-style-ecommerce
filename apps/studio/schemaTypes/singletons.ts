@@ -29,7 +29,22 @@ export const siteSettings = defineType({
       defineField({ name: 'editionText', type: 'text', rows: 2 }), defineField({ name: 'deliveryText', type: 'text', rows: 3 }), defineField({ name: 'paymentText', type: 'text', rows: 3 }),
       defineField({ name: 'buyNote', type: 'string', title: 'Under the buy button' }), defineField({ name: 'deliveryLine', type: 'string' }),
       defineField({ name: 'keepExploring', type: 'array', of: [defineArrayMember({ type: 'object', name: 'exploreCard', fields: [defineField({ name: 'label', type: 'string' }), defineField({ name: 'href', type: 'string' }), defineField({ name: 'photo', type: 'photo' })], preview: { select: { title: 'label', media: 'photo.image' } } })], validation: (r) => r.max(3) }),
-      defineField({ name: 'filmDefault', type: 'object', fields: [defineField({ name: 'eyebrow', type: 'string' }), defineField({ name: 'title', type: 'string' }), defineField({ name: 'text', type: 'text', rows: 2 }), defineField({ name: 'caption', type: 'string' }), defineField({ name: 'poster', type: 'photo' })] }) ] }),
+      defineField({
+        name: 'filmDefault',
+        type: 'object',
+        title: 'Default film (product pages)',
+        description: 'Used on every piece that has no film of its own. “The art of the edition / One number, written by hand”.',
+        fields: [
+          defineField({ name: 'eyebrow', type: 'string', initialValue: 'The art of the edition' }),
+          defineField({ name: 'title', type: 'string', initialValue: 'One number, written by hand' }),
+          defineField({ name: 'text', type: 'text', rows: 2 }),
+          defineField({ name: 'caption', type: 'string', description: 'e.g. "[Film · 0:24, muted, captions on]"' }),
+          defineField({ name: 'poster', type: 'photo' }),
+          defineField({ name: 'video', type: 'file', title: 'Video', options: { accept: 'video/mp4,video/webm' } }),
+          defineField({ name: 'captionsVtt', type: 'file', title: 'Captions (.vtt)', options: { accept: 'text/vtt' } }),
+        ],
+      }),
+    ] }),
     defineField({ name: 'notify', type: 'object', group: 'shop', title: 'Notify-me texts', fields: [
       defineField({ name: 'homeNote', type: 'string' }), defineField({ name: 'letterOptIn', type: 'string' }), defineField({ name: 'privacyNote', type: 'string' }), defineField({ name: 'pieceDone', type: 'string' }) ] }),
     defineField({ name: 'clientCareEmail', type: 'string', group: 'contact' }),
