@@ -58,7 +58,7 @@ const posterSrc = isCommerceMock()
             controls
             style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000"
           >
-            <source src={f.videoUrl} />
+            <source src={f.videoUrl} type="video/mp4" />
             {f.captionsUrl ? (
               <track kind="captions" src={f.captionsUrl} srclang="en" label="English" default />
             ) : null}

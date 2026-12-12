@@ -246,11 +246,16 @@ function initFilm() {
     const play = root.querySelector<HTMLButtonElement>('[data-film-play]');
     const video = root.querySelector<HTMLVideoElement>('[data-film-video]');
     if (!play) continue;
-    play.addEventListener('click', () => {
+    play.addEventListener('click', async () => {
       if (!video) return;
       video.hidden = false;
       play.hidden = true;
-      void video.play();
+      try {
+        await video.play();
+      } catch {
+        // Autoplay/policy failure: leave controls visible so the shopper can press play.
+        video.controls = true;
+      }
     });
   }
 }
