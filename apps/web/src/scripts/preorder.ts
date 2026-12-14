@@ -18,7 +18,6 @@ type TurnstileApi = {
   render: (el: HTMLElement, opts: { sitekey: string; size?: string }) => string;
   reset: (widgetId?: string) => void;
   getResponse: (widgetId?: string) => string;
-  ready?: (cb: () => void) => void;
 };
 
 function turnstileApi(): TurnstileApi | undefined {
@@ -76,42 +75,50 @@ export function initPreorder() {
   let ignoreBackdrop = false;
   let turnstileWidgetId: string | undefined;
 
-  /** Turnstile cannot init inside a closed dialog — mount/reset once visible. */
+  /** Turnstile cannot init inside a closed dialog — mount/reset once visible.
+   * Do not call turnstile.ready(): it throws when api.js is loaded with async/defer (Base.astro). */
   function mountTurnstile() {
     const el = dialog!.querySelector<HTMLElement>('[data-preorder-turnstile]');
     const sitekey = el?.dataset.sitekey;
     if (!el || !sitekey) return;
 
-    const run = () => {
+    const run = (): boolean => {
       const ts = turnstileApi();
-      if (!ts) return;
+      if (!ts) return false;
       try {
         if (turnstileWidgetId) {
           ts.reset(turnstileWidgetId);
-          return;
+          return true;
         }
         el.replaceChildren();
         turnstileWidgetId = ts.render(el, { sitekey, size: 'flexible' });
+        return Boolean(turnstileWidgetId);
       } catch {
-        /* ignore — submit will surface turnstile error if no token */
+        return false;
       }
     };
 
+    if (run()) return;
+    let n = 0;
+    const id = window.setInterval(() => {
+      n += 1;
+      if (run() || n > 50) window.clearInterval(id);
+    }, 100);
+  }
+
+  async function waitForTurnstileToken(ms = 4000): Promise<string> {
     const ts = turnstileApi();
-    if (ts?.ready) ts.ready(run);
-    else if (ts) run();
-    else {
-      let n = 0;
-      const id = window.setInterval(() => {
-        n += 1;
-        if (turnstileApi()) {
-          window.clearInterval(id);
-          run();
-        } else if (n > 40) {
-          window.clearInterval(id);
-        }
-      }, 100);
+    const start = Date.now();
+    while (Date.now() - start < ms) {
+      const fromWidget =
+        (turnstileWidgetId && ts?.getResponse(turnstileWidgetId)) || '';
+      const fromInput =
+        dialog!.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value || '';
+      const token = fromWidget || fromInput;
+      if (token) return token;
+      await new Promise((r) => setTimeout(r, 100));
     }
+    return '';
   }
 
   function open() {
@@ -222,22 +229,20 @@ export function initPreorder() {
       return;
     }
     const needsTurnstile = Boolean(dialog.querySelector('[data-preorder-turnstile]'));
-    const ts = turnstileApi();
-    const token =
-      (turnstileWidgetId && ts?.getResponse(turnstileWidgetId)) ||
-      form.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value ||
-      '';
-    if (needsTurnstile && !token) {
-      showErr(form, 'form', ERR.turnstile);
-      mountTurnstile();
-      return;
-    }
-    const fd = new FormData(form);
-    if (token && !fd.get('cf-turnstile-response')) {
-      fd.set('cf-turnstile-response', token);
-    }
     const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
+    let token = '';
+    if (needsTurnstile) {
+      mountTurnstile();
+      token = await waitForTurnstileToken();
+      if (!token) {
+        showErr(form, 'form', ERR.turnstile);
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+    }
+    const fd = new FormData(form);
+    if (token) fd.set('cf-turnstile-response', token);
     try {
       const res = await fetch('/api/preorder', {
         method: 'POST',
