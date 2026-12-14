@@ -260,19 +260,25 @@ export function initPreorder() {
         const panel = dialog.querySelector('[data-preorder-panel]');
         if (panel) {
           panel.replaceChildren();
-          const status = document.createElement('p');
-          status.setAttribute('role', 'status');
-          status.tabIndex = -1;
-          status.dataset.preorderSuccess = '';
-          status.style.cssText = 'margin:0 0 16px;font-size:16px';
-          status.textContent = "Good news: it's available now.";
+          const wrap = document.createElement('div');
+          wrap.className = 's-preorder__success';
+          wrap.dataset.preorderSuccess = '';
+          wrap.tabIndex = -1;
+          wrap.setAttribute('role', 'status');
+          const eye = document.createElement('p');
+          eye.className = 's-eb s-preorder__success-eye';
+          eye.textContent = 'Preorder';
+          const copy = document.createElement('p');
+          copy.className = 's-preorder__success-copy';
+          copy.textContent = "It's available now — you can buy it.";
           const link = document.createElement('a');
           link.className = 's-btn s-btn-p';
           link.href = data.href;
           link.style.cssText = 'width:100%;text-align:center;text-decoration:none';
           link.textContent = 'See the piece';
-          panel.append(status, link);
-          status.focus();
+          wrap.append(eye, copy, link);
+          panel.append(wrap);
+          wrap.focus();
         }
         return;
       }
@@ -307,15 +313,15 @@ export function initPreorder() {
       if (panel && data.message) {
         panel.replaceChildren();
         const wrap = document.createElement('div');
+        wrap.className = 's-preorder__success';
         wrap.dataset.preorderSuccess = '';
         wrap.tabIndex = -1;
         wrap.setAttribute('role', 'status');
         const eye = document.createElement('p');
-        eye.className = 's-eb';
-        eye.style.cssText = 'margin:0 0 12px';
+        eye.className = 's-eb s-preorder__success-eye';
         eye.textContent = 'Preorder';
         const body = document.createElement('p');
-        body.style.cssText = 'margin:0 0 24px;font-size:16px;line-height:1.5;overflow-wrap:anywhere';
+        body.className = 's-preorder__success-copy';
         body.textContent = data.message;
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';

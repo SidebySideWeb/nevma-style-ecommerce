@@ -128,9 +128,9 @@ export const ui = {
     preorderPayNote:
       "No payment now. We'll email you as soon as this piece is available in your size.",
     preorderPrivacy: 'Privacy',
-    preorderSuccess: (title: string, colour: string, size: string) =>
-      `We have your preorder for ${title} · ${colour} · size ${size}. We'll email you as soon as it's available.`,
-    preorderAvailableNow: "Good news: it's available now.",
+    preorderSuccess: (_title: string, _colour: string, size: string) =>
+      `You're on the list for size ${size}. We'll email you as soon as this piece is available.`,
+    preorderAvailableNow: "It's available now — you can buy it.",
     preorderClose: 'Close',
     firstName: 'First name',
     lastName: 'Last name',
