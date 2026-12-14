@@ -14,7 +14,7 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   const topic = (request.headers.get('x-shopify-topic') || '').toLowerCase();
-  let payload: Record<string, unknown> = {};
+  let payload: Record<string, unknown>;
   try {
     payload = JSON.parse(raw) as Record<string, unknown>;
   } catch {
