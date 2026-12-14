@@ -61,6 +61,79 @@ function fallbackHref(): string | null {
   return a?.getAttribute('href') || a?.href || null;
 }
 
+function makeCloseX(onClose: () => void): HTMLButtonElement {
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 's-preorder__x';
+  x.dataset.preorderClose = '';
+  x.setAttribute('aria-label', 'Close');
+  x.textContent = '×';
+  x.addEventListener('click', onClose);
+  return x;
+}
+
+/** Compact confirmation UI (replaces the form; keeps the ×). */
+function mountSuccess(
+  panel: Element,
+  dialog: HTMLDialogElement,
+  opts: {
+    eyebrow: string;
+    title: string;
+    copy: string;
+    ctaLabel: string;
+    href?: string;
+    onClose: () => void;
+  },
+): HTMLElement {
+  dialog.classList.add('s-preorder--done');
+  panel.replaceChildren();
+  panel.append(makeCloseX(opts.onClose));
+
+  const wrap = document.createElement('div');
+  wrap.className = 's-preorder__success';
+  wrap.dataset.preorderSuccess = '';
+  wrap.tabIndex = -1;
+  wrap.setAttribute('role', 'status');
+
+  const eye = document.createElement('p');
+  eye.className = 's-eb s-preorder__success-eye';
+  eye.textContent = opts.eyebrow;
+
+  const title = document.createElement('p');
+  title.id = 'preorder-success-title';
+  title.className = 's-disp s-preorder__success-title';
+  title.textContent = opts.title;
+
+  const rule = document.createElement('span');
+  rule.className = 's-rule s-preorder__success-rule';
+  rule.setAttribute('aria-hidden', 'true');
+
+  const copy = document.createElement('p');
+  copy.className = 's-preorder__success-copy';
+  copy.textContent = opts.copy;
+
+  let cta: HTMLElement;
+  if (opts.href) {
+    const a = document.createElement('a');
+    a.className = 's-btn s-btn-p s-preorder__success-cta';
+    a.href = opts.href;
+    a.textContent = opts.ctaLabel;
+    cta = a;
+  } else {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 's-btn s-btn-p s-preorder__success-cta';
+    btn.dataset.preorderClose = '';
+    btn.textContent = opts.ctaLabel;
+    btn.addEventListener('click', opts.onClose);
+    cta = btn;
+  }
+
+  wrap.append(eye, title, rule, copy, cta);
+  panel.append(wrap);
+  return wrap;
+}
+
 export function initPreorder() {
   const dialog = document.querySelector<HTMLDialogElement>('[data-preorder-dialog]');
   if (!dialog || dialog.dataset.preorderReady === '1') return;
@@ -254,31 +327,20 @@ export function initPreorder() {
         error?: string;
         reason?: string;
         href?: string;
+        title?: string;
         message?: string;
       };
       if (data.reason === 'available' && data.href) {
         const panel = dialog.querySelector('[data-preorder-panel]');
         if (panel) {
-          panel.replaceChildren();
-          const wrap = document.createElement('div');
-          wrap.className = 's-preorder__success';
-          wrap.dataset.preorderSuccess = '';
-          wrap.tabIndex = -1;
-          wrap.setAttribute('role', 'status');
-          const eye = document.createElement('p');
-          eye.className = 's-eb s-preorder__success-eye';
-          eye.textContent = 'Preorder';
-          const copy = document.createElement('p');
-          copy.className = 's-preorder__success-copy';
-          copy.textContent = "It's available now — you can buy it.";
-          const link = document.createElement('a');
-          link.className = 's-btn s-btn-p';
-          link.href = data.href;
-          link.style.cssText = 'width:100%;text-align:center;text-decoration:none';
-          link.textContent = 'See the piece';
-          wrap.append(eye, copy, link);
-          panel.append(wrap);
-          wrap.focus();
+          mountSuccess(panel, dialog, {
+            eyebrow: 'Preorder',
+            title: 'Available now',
+            copy: 'This piece is live — you can buy it.',
+            ctaLabel: 'See the piece',
+            href: data.href,
+            onClose: close,
+          }).focus();
         }
         return;
       }
@@ -311,28 +373,13 @@ export function initPreorder() {
       }
       const panel = dialog.querySelector('[data-preorder-panel]');
       if (panel && data.message) {
-        panel.replaceChildren();
-        const wrap = document.createElement('div');
-        wrap.className = 's-preorder__success';
-        wrap.dataset.preorderSuccess = '';
-        wrap.tabIndex = -1;
-        wrap.setAttribute('role', 'status');
-        const eye = document.createElement('p');
-        eye.className = 's-eb s-preorder__success-eye';
-        eye.textContent = 'Preorder';
-        const body = document.createElement('p');
-        body.className = 's-preorder__success-copy';
-        body.textContent = data.message;
-        const closeBtn = document.createElement('button');
-        closeBtn.type = 'button';
-        closeBtn.className = 's-btn s-btn-p';
-        closeBtn.dataset.preorderClose = '';
-        closeBtn.style.width = '100%';
-        closeBtn.textContent = 'Close';
-        closeBtn.addEventListener('click', () => close());
-        wrap.append(eye, body, closeBtn);
-        panel.append(wrap);
-        wrap.focus();
+        mountSuccess(panel, dialog, {
+          eyebrow: 'Preorder',
+          title: data.title || "You're on the list",
+          copy: data.message,
+          ctaLabel: 'Close',
+          onClose: close,
+        }).focus();
       }
     } catch {
       showErr(form, 'form', 'Something went wrong. Try again.');

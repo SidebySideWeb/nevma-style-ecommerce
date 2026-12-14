@@ -370,7 +370,8 @@ export async function handlePreorder(
     return Response.json({
       ok: true,
       form: 'preorder',
-      message: `You're on the list for size ${sizeLabel}. We'll email you as soon as this piece is available.`,
+      title: "You're on the list",
+      message: `Size ${sizeLabel}. We'll email you as soon as this piece is available.`,
     });
   }
   return new Response(null, {

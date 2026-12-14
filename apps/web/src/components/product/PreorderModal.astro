@@ -14,9 +14,9 @@ const hasSizes = po.sizes.length > 0;
 ---
 
 <dialog
-  class="s-preorder"
+  class:list={['s-preorder', successMessage ? 's-preorder--done' : null]}
   data-preorder-dialog
-  aria-labelledby="preorder-title"
+  aria-labelledby={successMessage ? 'preorder-success-title' : 'preorder-title'}
   {...(open ? { open: true } : {})}
 >
   <div class="s-preorder__panel" data-preorder-panel>
@@ -27,8 +27,12 @@ const hasSizes = po.sizes.length > 0;
       successMessage ? (
         <div class="s-preorder__success" data-preorder-success tabindex="-1" role="status">
           <p class="s-eb s-preorder__success-eye">{ui.product.preorderEyebrow}</p>
+          <p id="preorder-success-title" class="s-disp s-preorder__success-title"
+            >{ui.product.preorderSuccessTitle}</p
+          >
+          <span class="s-rule s-preorder__success-rule" aria-hidden="true"></span>
           <p class="s-preorder__success-copy">{successMessage}</p>
-          <button type="button" class="s-btn s-btn-p" data-preorder-close style="width: 100%">
+          <button type="button" class="s-btn s-btn-p s-preorder__success-cta" data-preorder-close>
             {ui.product.preorderClose}
           </button>
         </div>
@@ -192,24 +196,65 @@ const hasSizes = po.sizes.length > 0;
     font-family: 'Nunito Sans', 'Helvetica Neue', Arial, sans-serif;
     font-size: 17px;
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  /* Success is a short confirmation — never a tall scroll well. */
+  .s-preorder--done {
+    width: min(420px, calc(100vw - 32px));
+    max-height: none;
+    height: fit-content;
+    overflow: hidden;
   }
   .s-preorder__success {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding-right: 24px;
+    align-items: flex-start;
+    gap: 0;
+    padding: 8px 28px 8px 4px;
+    min-height: 0;
   }
   .s-preorder__success-eye {
+    margin: 0 0 14px;
+  }
+  .s-preorder__success-title {
     margin: 0;
+    font-size: clamp(22px, 3.2vw, 28px);
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+  }
+  .s-preorder__success-rule {
+    display: block;
+    width: 56px;
+    margin: 18px 0 16px;
   }
   .s-preorder__success-copy {
-    margin: 0;
+    margin: 0 0 28px;
     font-family: 'Nunito Sans', 'Helvetica Neue', Arial, sans-serif;
-    font-size: 15px;
+    font-size: 15.5px;
     font-weight: 400;
-    line-height: 1.5;
+    line-height: 1.55;
     color: #3e3b35;
+    max-width: 32ch;
     overflow-wrap: anywhere;
+  }
+  .s-preorder__success-cta {
+    width: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .s-preorder--done .s-preorder__success {
+      animation: s-preorder-in 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+  }
+  @keyframes s-preorder-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   .s-preorder::backdrop {
     background: rgba(11, 11, 12, 0.45);
@@ -218,6 +263,9 @@ const hasSizes = po.sizes.length > 0;
     position: relative;
     padding: 20px 20px 18px;
     overflow: visible;
+  }
+  .s-preorder--done .s-preorder__panel {
+    padding: 28px 24px 24px;
   }
   .s-preorder__x {
     position: absolute;
@@ -311,7 +359,7 @@ const hasSizes = po.sizes.length > 0;
   }
 
   @media (max-width: 599px) {
-    .s-preorder {
+    .s-preorder:not(.s-preorder--done) {
       width: 100%;
       max-width: 100%;
       height: 100%;
@@ -320,8 +368,20 @@ const hasSizes = po.sizes.length > 0;
       border-radius: 0;
       box-shadow: none;
     }
+    .s-preorder--done {
+      width: calc(100vw - 32px);
+      margin: auto;
+      border-radius: 6px;
+      box-shadow: 0 16px 48px rgba(11, 11, 12, 0.18);
+    }
     .s-preorder__panel {
       padding: 18px 16px 20px;
+    }
+    .s-preorder--done .s-preorder__panel {
+      padding: 24px 20px 22px;
+    }
+    .s-preorder__success {
+      padding: 4px 20px 0 0;
     }
     .s-preorder__grid {
       grid-template-columns: 1fr;
