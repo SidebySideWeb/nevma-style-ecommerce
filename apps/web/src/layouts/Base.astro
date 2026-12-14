@@ -1,6 +1,6 @@
 ---
 import fontsHref from '../styles/fonts.css?url';
-import '../styles/style.css';
+import sharedHref from '../styles/style.css?url';
 import pageMain from '../styles/page-main.css?url';
 import pageDrop from '../styles/page-drop.css?url';
 import pageProduct from '../styles/page-product.css?url';
@@ -99,6 +99,13 @@ const jsonLdBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     />
     <link
       rel="preload"
+      href="/fonts/montserrat-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
       href="/fonts/montserrat-500.woff2"
       as="font"
       type="font/woff2"
@@ -111,8 +118,9 @@ const jsonLdBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       type="font/woff2"
       crossorigin
     />
-    {/* @font-face early (not buried in a late component CSS chunk) so preloads can apply. */}
+    {/* Fonts + shared CSS early (explicit links, not a late component chunk). */}
     <link rel="stylesheet" href={fontsHref} />
+    <link rel="stylesheet" href={sharedHref} />
     <link rel="stylesheet" href={pageHref} />
     {
       turnstileSiteKey ? (
