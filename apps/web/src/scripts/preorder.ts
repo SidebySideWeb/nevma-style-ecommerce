@@ -14,6 +14,17 @@ const ERR: Record<string, string> = {
   rate_limited: 'Too many tries. Wait a minute and try again.',
 };
 
+type TurnstileApi = {
+  render: (el: HTMLElement, opts: { sitekey: string; size?: string }) => string;
+  reset: (widgetId?: string) => void;
+  getResponse: (widgetId?: string) => string;
+  ready?: (cb: () => void) => void;
+};
+
+function turnstileApi(): TurnstileApi | undefined {
+  return (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+}
+
 function showErr(form: HTMLFormElement, key: string, message: string) {
   const el = form.querySelector<HTMLElement>(`[data-preorder-error="${key}"]`);
   if (!el) return;
@@ -63,6 +74,45 @@ export function initPreorder() {
 
   let lastFocus: HTMLElement | null = null;
   let ignoreBackdrop = false;
+  let turnstileWidgetId: string | undefined;
+
+  /** Turnstile cannot init inside a closed dialog — mount/reset once visible. */
+  function mountTurnstile() {
+    const el = dialog!.querySelector<HTMLElement>('[data-preorder-turnstile]');
+    const sitekey = el?.dataset.sitekey;
+    if (!el || !sitekey) return;
+
+    const run = () => {
+      const ts = turnstileApi();
+      if (!ts) return;
+      try {
+        if (turnstileWidgetId) {
+          ts.reset(turnstileWidgetId);
+          return;
+        }
+        el.replaceChildren();
+        turnstileWidgetId = ts.render(el, { sitekey, size: 'flexible' });
+      } catch {
+        /* ignore — submit will surface turnstile error if no token */
+      }
+    };
+
+    const ts = turnstileApi();
+    if (ts?.ready) ts.ready(run);
+    else if (ts) run();
+    else {
+      let n = 0;
+      const id = window.setInterval(() => {
+        n += 1;
+        if (turnstileApi()) {
+          window.clearInterval(id);
+          run();
+        } else if (n > 40) {
+          window.clearInterval(id);
+        }
+      }, 100);
+    }
+  }
 
   function open() {
     lastFocus =
@@ -89,6 +139,7 @@ export function initPreorder() {
     for (const honey of dialog!.querySelectorAll<HTMLInputElement>('input.s-vh[name="website"], input.s-vh[name="company"]')) {
       honey.value = '';
     }
+    mountTurnstile();
     const success = dialog!.querySelector<HTMLElement>('[data-preorder-success]');
     const focusTarget =
       success ||
@@ -170,7 +221,21 @@ export function initPreorder() {
       showErr(form, 'size', ERR.invalid_size);
       return;
     }
+    const needsTurnstile = Boolean(dialog.querySelector('[data-preorder-turnstile]'));
+    const ts = turnstileApi();
+    const token =
+      (turnstileWidgetId && ts?.getResponse(turnstileWidgetId)) ||
+      form.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value ||
+      '';
+    if (needsTurnstile && !token) {
+      showErr(form, 'form', ERR.turnstile);
+      mountTurnstile();
+      return;
+    }
     const fd = new FormData(form);
+    if (token && !fd.get('cf-turnstile-response')) {
+      fd.set('cf-turnstile-response', token);
+    }
     const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
@@ -209,6 +274,11 @@ export function initPreorder() {
       if (!data.ok) {
         const err = data.error || 'form';
         const msg = ERR[err] || 'Something went wrong. Try again.';
+        if (err === 'turnstile') {
+          showErr(form, 'form', msg);
+          mountTurnstile();
+          return;
+        }
         if (err.includes('name') || err.includes('email') || err.includes('phone') || err.includes('size')) {
           const key =
             err === 'first_name_required'
