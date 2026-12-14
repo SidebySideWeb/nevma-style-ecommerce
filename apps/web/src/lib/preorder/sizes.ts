@@ -13,6 +13,17 @@ export type ConnectVariant = {
 
 export type ResolvedSize = { size: string; variantId: string };
 
+/** Shopify one-size products use "Default Title"; show OS on the site. */
+export function normaliseSizeLabel(raw: string): string {
+  const s = raw.trim();
+  if (!s) return s;
+  const key = s.toLowerCase().replace(/\s+/g, ' ');
+  if (key === 'default title' || key === 'one size' || key === 'onesize' || key === 'os') {
+    return 'OS';
+  }
+  return s;
+}
+
 function sizeOptionIndex(options: ConnectOption[] | null | undefined): number {
   const i = (options || []).findIndex((o) => (o.name || '').trim().toLowerCase() === 'size');
   return i >= 0 ? i : 0;
@@ -20,7 +31,7 @@ function sizeOptionIndex(options: ConnectOption[] | null | undefined): number {
 
 function sizeFromVariant(v: ConnectVariant, index: number): string {
   const opts = [v.option1, v.option2, v.option3];
-  return (opts[index] || v.title || '').trim();
+  return normaliseSizeLabel((opts[index] || v.title || '').trim());
 }
 
 /** Middle source: productVariant docs from Sanity Connect (even if unpublished on Headless). */
@@ -46,7 +57,9 @@ export function mergePieceSizes(input: {
   connect: ResolvedSize[];
   guide: string[];
 }): ResolvedSize[] {
-  if (input.storefront.length) return input.storefront;
-  if (input.connect.length) return input.connect;
-  return input.guide.map((size) => ({ size, variantId: '' }));
+  const map = (rows: ResolvedSize[]) =>
+    rows.map((r) => ({ ...r, size: normaliseSizeLabel(r.size) }));
+  if (input.storefront.length) return map(input.storefront);
+  if (input.connect.length) return map(input.connect);
+  return map(input.guide.map((size) => ({ size, variantId: '' })));
 }

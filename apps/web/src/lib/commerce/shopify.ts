@@ -1,3 +1,4 @@
+import { normaliseSizeLabel } from '../preorder/sizes';
 import { getCommerceContext } from './request-context';
 import { storefrontGraphql } from './storefront';
 import type { Cart, CartLine, CommerceProvider, Money, PieceCommerce, PieceVariant } from './types';
@@ -85,7 +86,7 @@ function qty(availableForSale: boolean, quantityAvailable: number | null | undef
 
 function sizeOf(options: SfOption[]): string {
   const size = options.find((o) => o.name.toLowerCase() === 'size');
-  return size?.value || options[0]?.value || '';
+  return normaliseSizeLabel(size?.value || options[0]?.value || '');
 }
 
 function toPiece(p: SfProduct): PieceCommerce {

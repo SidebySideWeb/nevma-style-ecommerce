@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { mergePieceSizes, sizesFromConnect } from './sizes';
+import { mergePieceSizes, normaliseSizeLabel, sizesFromConnect } from './sizes';
+
+describe('normaliseSizeLabel', () => {
+  it('maps Shopify Default Title and one-size aliases to OS', () => {
+    expect(normaliseSizeLabel('Default Title')).toBe('OS');
+    expect(normaliseSizeLabel('default title')).toBe('OS');
+    expect(normaliseSizeLabel('One Size')).toBe('OS');
+    expect(normaliseSizeLabel('OS')).toBe('OS');
+    expect(normaliseSizeLabel('XL')).toBe('XL');
+  });
+});
 
 describe('sizesFromConnect', () => {
   it('reads Size option and skips deleted', () => {
@@ -15,6 +25,12 @@ describe('sizesFromConnect', () => {
       { size: 'S', variantId: 'gid://1' },
       { size: 'L', variantId: 'gid://3' },
     ]);
+  });
+
+  it('maps Default Title to OS', () => {
+    expect(
+      sizesFromConnect([], [{ gid: 'gid://1', title: 'Default Title', option1: 'Default Title' }]),
+    ).toEqual([{ size: 'OS', variantId: 'gid://1' }]);
   });
 });
 
