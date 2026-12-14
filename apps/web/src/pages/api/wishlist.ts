@@ -1,7 +1,12 @@
 import type { APIRoute } from 'astro';
 import { formError, formSuccess, parseForm, wantsJson } from '../../lib/server/http';
 import { isCommerceMock } from '../../lib/server/env';
-import { addToWishlist, removeFromWishlist } from '../../lib/server/sanity-write';
+import {
+  addToWishlist,
+  createSubmission,
+  removeFromWishlist,
+  removeNotify,
+} from '../../lib/server/sanity-write';
 import { openSession } from '../../lib/server/session';
 
 const WISHLIST_COOKIE = 'ns_wishlist';
@@ -38,6 +43,7 @@ export const POST: APIRoute = async ({ request }) => {
   const body = await parseForm(request);
   const handle = (body.handle || '').trim();
   const pieceId = (body.pieceId || '').trim();
+  const dropId = (body.dropId || '').trim() || undefined;
   const action = (body.action || 'add').trim();
   if (!handle && !pieceId) return formError(request, 'missing_piece', 400);
 
@@ -46,6 +52,44 @@ export const POST: APIRoute = async ({ request }) => {
   const session = sessionTok
     ? await openSession<SessionData>(decodeURIComponent(sessionTok))
     : null;
+
+  // Upcoming card: Reminder on / Remind me → notify subscription for signed-in customers.
+  if (action === 'remind' || action === 'unremind') {
+    if (!session?.email) {
+      const payload = { ok: false, needSignIn: true, handle: handle || pieceId };
+      if (wantsJson(request)) {
+        return new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { 'content-type': 'application/json; charset=utf-8' },
+        });
+      }
+      return formSuccess(request, handle ? `/pieces/${handle}` : '/wishlist', payload);
+    }
+    if (!isCommerceMock() && pieceId) {
+      try {
+        if (action === 'remind') {
+          await createSubmission({
+            form: 'notify',
+            email: session.email,
+            pieceId,
+            dropId,
+          });
+        } else {
+          await removeNotify(session.email, { pieceId, dropId });
+        }
+      } catch {
+        return formError(request, 'remind_failed', 500, '/wishlist');
+      }
+    }
+    const payload = { ok: true, reminded: action === 'remind', handle: handle || pieceId };
+    if (wantsJson(request)) {
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+      });
+    }
+    return formSuccess(request, '/wishlist', payload);
+  }
 
   let handles = parseGuestList(cookie);
   const key = handle || pieceId;

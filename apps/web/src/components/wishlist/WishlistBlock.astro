@@ -91,8 +91,16 @@ function src(card: WishlistCard): string | null {
                 </a>
               ) : null}
               {card.cta === 'reminder' ? (
-                <button type="button" class="s-btn s-btn-o s-btn-sm" aria-pressed="true">
-                  {ui.wishlist.reminderOn}
+                <button
+                  type="button"
+                  class="s-btn s-btn-o s-btn-sm"
+                  data-remind
+                  data-handle={card.handle}
+                  data-piece-id={card.pieceId}
+                  data-drop-id={card.dropId}
+                  aria-pressed={card.reminderOn ? 'true' : 'false'}
+                >
+                  {card.reminderOn ? ui.wishlist.reminderOn : ui.stock.reminderOff}
                 </button>
               ) : null}
               {card.cta === 'archive' ? (

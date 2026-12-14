@@ -76,8 +76,25 @@ function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-function notifyId(email: string, dropId?: string, pieceId?: string): string {
+export function notifyId(email: string, dropId?: string, pieceId?: string): string {
   return `submission.notify.${sha256(`${email.trim().toLowerCase()}|${dropId ?? ''}|${pieceId ?? ''}`)}`;
+}
+
+/** Remove a waiting notify subscription (wishlist Reminder off). */
+export async function removeNotify(
+  email: string,
+  opts: { pieceId?: string; dropId?: string } = {},
+  client?: SanityClient,
+): Promise<boolean> {
+  const id = notifyId(email, opts.dropId, opts.pieceId);
+  if (isCommerceMock()) return true;
+  const c = client ?? getWriteClient();
+  try {
+    await c.delete(id);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function weakRef(id: string) {
