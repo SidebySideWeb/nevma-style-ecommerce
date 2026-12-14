@@ -4,7 +4,7 @@
 .s-acct>.s-body{flex:999 1 600px;min-width:0}
 .s-snav{display:flex;flex-direction:column}
 @media (max-width:899px){.s-snav{flex-direction:row;flex-wrap:wrap;gap:8px}.s-snav .s-sl{border:1px solid #8A8274;border-radius:100px;min-height:44px;padding:0 16px}}
-.s-sl{display:flex;align-items:center;min-height:52px;border:0;border-top:1px solid #CFC7B8;background:transparent;padding:0;text-align:left;cursor:pointer;font-family:'Montserrat',sans-serif;font-size:12px;font-weight:500;letter-spacing:0.24em;text-transform:uppercase;color:#615D55;text-decoration:none}
+.s-sl{display:flex;align-items:center;min-height:52px;border:0;border-top:1px solid #CFC7B8;background:transparent;padding:0;text-align:left;cursor:pointer;font-family:'Montserrat',sans-serif;font-size:12px;font-weight:500;letter-spacing:0.24em;text-transform:uppercase;color:#3E3B35;text-decoration:none}
 .s-sl[aria-current="page"]{color:#0B0B0C}
 .s-sl[aria-current="page"]::before{content:'';width:18px;height:1px;background:#0B0B0C;margin-right:12px}
 .s-panel{background:#F5F2EC;border:1px solid #CFC7B8;padding:28px;box-sizing:border-box}

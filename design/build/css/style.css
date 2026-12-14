@@ -7,17 +7,19 @@ body{margin:0;background:#ECE7DE}
 .s-sec{padding-block:56px}
 @media (min-width:768px){.s-wrap{padding-inline:40px}.s-sec{padding-block:80px}}
 @media (min-width:1280px){.s-wrap{padding-inline:112px}.s-sec{padding-block:104px}}
-.s-f{font-family:'Montserrat','Helvetica Neue',Arial,sans-serif}
-.s-disp{font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-weight:300;text-transform:uppercase;letter-spacing:0.16em;line-height:1.15}
-.s-h2{margin:0;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-size:clamp(15px,1.3vw,19px);font-weight:400;letter-spacing:0.38em;line-height:1.5;text-transform:uppercase}
+.s-f{font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-weight:400}
+.s-disp{font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:0.16em;line-height:1.15}
+/* Light (300) only when the rendered size is ≥32px — add this class with that size. */
+.s-disp--light{font-weight:300}
+.s-h2{margin:0;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-size:clamp(15px,1.3vw,19px);font-weight:500;letter-spacing:0.38em;line-height:1.5;text-transform:uppercase}
 .s-h2::after{content:'';display:block;width:56px;height:1px;margin-top:18px;background:linear-gradient(90deg,#00E5F0,#E600F0 55%,#F0E81C)}
-.s-eb{margin:0;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.34em;text-transform:uppercase;color:#615D55}
-.s-dark .s-eb{color:#A8A8B4}
+.s-eb{margin:0;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.34em;text-transform:uppercase;color:#3E3B35}
+.s-dark .s-eb{color:#D2D2DA}
 .s-price{font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-weight:400;letter-spacing:0.08em;font-variant-numeric:tabular-nums}
-.s-name{font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:0.2em;line-height:1.5}
+.s-name{font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:0.2em;line-height:1.5}
 .s-rule{display:block;height:1px;border:0;background:linear-gradient(90deg,#00E5F0,#E600F0 55%,#F0E81C)}
 .s-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 28px;border-radius:100px;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-size:12.5px;font-weight:500;letter-spacing:0.22em;text-transform:uppercase;text-decoration:none;cursor:pointer;box-sizing:border-box;border:1px solid transparent;white-space:nowrap;transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease,box-shadow 300ms ease,transform 160ms var(--s-ease)}
-.s-btn-sm{height:44px;padding:0 20px;font-size:11.5px}
+.s-btn-sm{height:44px;padding:0 20px;font-size:12px}
 .s-btn-p{background:#0B0B0C;color:#F5F2EC}
 .s-btn-o{border-color:#0B0B0C;color:#0B0B0C;background:linear-gradient(#0B0B0C,#0B0B0C) no-repeat left center/0% 100%;transition:background-size 300ms var(--s-ease),color 200ms ease,transform 160ms var(--s-ease)}
 .s-btn-l{background:#F5F5F7;color:#000000}
@@ -28,7 +30,7 @@ body{margin:0;background:#ECE7DE}
 .s-chip[aria-pressed="true"],.s-chip[aria-selected="true"]{background:#0B0B0C;color:#F5F2EC;border-color:#0B0B0C}
 .s-chip.out{border-style:dashed;color:#615D55;text-decoration:line-through;text-decoration-thickness:1px}
 .s-dark .s-chip{border-color:#7A7A86;color:#F5F5F7}
-.s-tag{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:100px;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-size:10.5px;font-weight:500;letter-spacing:0.22em;text-transform:uppercase;white-space:nowrap;box-sizing:border-box}
+.s-tag{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:100px;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:0.22em;text-transform:uppercase;white-space:nowrap;box-sizing:border-box}
 .s-ib{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:100px;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;position:relative;text-decoration:none;transition:background-color 150ms ease}
 .s-ib svg{transition:transform 220ms var(--s-ease)}
 .s-count{position:absolute;top:5px;right:3px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:100px;background:#0B0B0C;color:#F5F2EC;font-family:'Montserrat',sans-serif;font-size:10px;font-weight:500;display:inline-flex;align-items:center;justify-content:center}
@@ -44,7 +46,7 @@ body{margin:0;background:#ECE7DE}
 .s-ul{text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:5px}
 .s-in{width:100%;height:52px;padding:0 18px;box-sizing:border-box;border:1px solid #8A8274;border-radius:6px;background:#F5F2EC;color:#0B0B0C;font:inherit;font-size:16px}
 .s-dark .s-in{background:#000000;color:#F5F5F7;border-color:#7A7A86;border-radius:100px;padding:0 22px}
-.s-lbl{display:block;margin-bottom:8px;font-size:14px;font-weight:600}
+.s-lbl{display:block;margin-bottom:8px;font-size:14px;font-weight:500}
 .s-nav{display:flex}
 .s-menu{display:none}
 @media (max-width:1023px){.s-nav{display:none}.s-menu{display:inline-flex}}

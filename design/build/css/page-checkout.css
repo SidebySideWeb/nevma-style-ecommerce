@@ -7,7 +7,7 @@ body{margin:0;background:#ECE7DE}
 .c-side{flex:1 1 420px;min-width:0;background:#E3DDD2;border-left:1px solid #CFC7B8}
 .c-in{display:flex;flex-direction:column}
 .c-field{width:100%;height:50px;box-sizing:border-box;padding:0 14px;border:1px solid #8A8274;border-radius:6px;background:#FFFFFF;color:#0B0B0C;font:inherit;font-size:15px}
-.c-lab{font-size:13px;font-weight:600;margin-bottom:6px;display:block}
+.c-lab{font-size:13px;font-weight:500;margin-bottom:6px;display:block}
 .c-h{margin:0;font-family:'Montserrat','Helvetica Neue',Arial,sans-serif;font-size:13px;font-weight:500;letter-spacing:0.26em;text-transform:uppercase}
 .c-opt{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px;box-sizing:border-box;border:1px solid #CFC7B8;background:#FFFFFF;cursor:pointer;font-size:15px}
 .c-opt[data-on="true"]{border-color:#0B0B0C;background:#FBFAF7;position:relative;z-index:1}
