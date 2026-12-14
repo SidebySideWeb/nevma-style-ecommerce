@@ -85,6 +85,10 @@ export function initPreorder() {
     }
 
     document.documentElement.style.overflow = 'hidden';
+    // Clear honeypot in case a password manager filled it while the dialog was closed.
+    for (const honey of dialog!.querySelectorAll<HTMLInputElement>('input.s-vh[name="website"], input.s-vh[name="company"]')) {
+      honey.value = '';
+    }
     const success = dialog!.querySelector<HTMLElement>('[data-preorder-success]');
     const focusTarget =
       success ||

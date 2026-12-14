@@ -134,13 +134,15 @@ const hasSizes = po.sizes.length > 0;
             <span>{ui.product.letterOptIn}</span>
           </label>
 
+          {/* Honeypot: not "company" — browsers autofill organisation into that name. */}
           <input
             type="text"
-            name="company"
+            name="website"
             class="s-vh"
             tabindex="-1"
-            autocomplete="off"
+            autocomplete="new-password"
             aria-hidden="true"
+            value=""
             style="background: transparent; border: 0; color: transparent"
           />
 
