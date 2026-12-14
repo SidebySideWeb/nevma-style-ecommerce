@@ -27,18 +27,20 @@ const hasSizes = po.sizes.length > 0;
       successMessage ? (
         <div data-preorder-success tabindex="-1" role="status">
           <p class="s-eb" style="margin: 0 0 12px">{ui.product.preorderEyebrow}</p>
-          <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.5">{successMessage}</p>
+          <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere"
+            >{successMessage}</p
+          >
           <button type="button" class="s-btn s-btn-p" data-preorder-close style="width: 100%">
             {ui.product.preorderClose}
           </button>
         </div>
       ) : (
-        <form method="post" action="/api/preorder" data-preorder-form style="display: flex; flex-direction: column; gap: 16px">
-          <div>
-            <p class="s-eb" style="margin: 0 0 8px">{ui.product.preorderEyebrow}</p>
-            <h2 id="preorder-title" class="s-h2" style="margin: 0">{po.pieceTitle}</h2>
-            <p style="margin: 8px 0 0; font-size: 14px; color: #3E3B35">{ui.product.preorderColour(po.colour)}</p>
-            <p style="margin: 12px 0 0; font-size: 14px; color: #3E3B35">{ui.product.preorderNote}</p>
+        <form method="post" action="/api/preorder" data-preorder-form class="s-preorder__form">
+          <div class="s-preorder__intro">
+            <p class="s-eb" style="margin: 0 0 4px">{ui.product.preorderEyebrow}</p>
+            <h2 id="preorder-title" class="s-h2 s-preorder__title">{po.pieceTitle}</h2>
+            <p style="margin: 4px 0 0; font-size: 13px; color: #3E3B35">{ui.product.preorderColour(po.colour)}</p>
+            <p style="margin: 8px 0 0; font-size: 13px; color: #3E3B35; line-height: 1.4">{ui.product.preorderNote}</p>
           </div>
 
           <input type="hidden" name="pieceId" value={po.pieceId} />
@@ -47,9 +49,14 @@ const hasSizes = po.sizes.length > 0;
 
           {
             hasSizes ? (
-              <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+              <fieldset class="s-preorder__sizes">
                 <legend class="s-lbl" style="padding: 0">{ui.product.size}</legend>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap" data-preorder-sizes role="radiogroup" aria-label={ui.product.size}>
+                <div
+                  class="s-preorder__chips"
+                  data-preorder-sizes
+                  role="radiogroup"
+                  aria-label={ui.product.size}
+                >
                   {po.sizes.map((s) => (
                     <button
                       type="button"
@@ -62,44 +69,85 @@ const hasSizes = po.sizes.length > 0;
                     </button>
                   ))}
                 </div>
-                <input type="hidden" name="size" value="" data-preorder-size required={hasSizes ? true : undefined} />
+                <input
+                  type="hidden"
+                  name="size"
+                  value=""
+                  data-preorder-size
+                  required={hasSizes ? true : undefined}
+                />
                 <p data-preorder-error="size" class="s-preorder__err" hidden></p>
               </fieldset>
             ) : null
           }
 
-          <div>
-            <label for="po-first" class="s-lbl">{ui.product.firstName}</label>
-            <input id="po-first" name="firstName" class="s-in" type="text" autocomplete="given-name" required />
-            <p data-preorder-error="firstName" class="s-preorder__err" hidden></p>
-          </div>
-          <div>
-            <label for="po-last" class="s-lbl">{ui.product.lastName}</label>
-            <input id="po-last" name="lastName" class="s-in" type="text" autocomplete="family-name" required />
-            <p data-preorder-error="lastName" class="s-preorder__err" hidden></p>
-          </div>
-          <div>
-            <label for="po-email" class="s-lbl">{ui.home.emailAddress}</label>
-            <input id="po-email" name="email" class="s-in" type="email" autocomplete="email" required />
-            <p data-preorder-error="email" class="s-preorder__err" hidden></p>
-          </div>
-          <div>
-            <label for="po-phone" class="s-lbl">{ui.product.phone}</label>
-            <input id="po-phone" name="phone" class="s-in" type="tel" autocomplete="tel" required />
-            <p data-preorder-error="phone" class="s-preorder__err" hidden></p>
+          <div class="s-preorder__grid">
+            <div>
+              <label for="po-first" class="s-lbl">{ui.product.firstName}</label>
+              <input
+                id="po-first"
+                name="firstName"
+                class="s-in"
+                type="text"
+                autocomplete="given-name"
+                required
+              />
+              <p data-preorder-error="firstName" class="s-preorder__err" hidden></p>
+            </div>
+            <div>
+              <label for="po-last" class="s-lbl">{ui.product.lastName}</label>
+              <input
+                id="po-last"
+                name="lastName"
+                class="s-in"
+                type="text"
+                autocomplete="family-name"
+                required
+              />
+              <p data-preorder-error="lastName" class="s-preorder__err" hidden></p>
+            </div>
+            <div>
+              <label for="po-email" class="s-lbl">{ui.home.emailAddress}</label>
+              <input
+                id="po-email"
+                name="email"
+                class="s-in"
+                type="email"
+                autocomplete="email"
+                required
+              />
+              <p data-preorder-error="email" class="s-preorder__err" hidden></p>
+            </div>
+            <div>
+              <label for="po-phone" class="s-lbl">{ui.product.phone}</label>
+              <input id="po-phone" name="phone" class="s-in" type="tel" autocomplete="tel" required />
+              <p data-preorder-error="phone" class="s-preorder__err" hidden></p>
+            </div>
           </div>
 
-          <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: #3E3B35">
-            <input type="checkbox" name="marketingOptIn" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #0B0B0C" />
-            {ui.product.letterOptIn}
+          <label class="s-preorder__optin">
+            <input
+              type="checkbox"
+              name="marketingOptIn"
+              style="width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 auto; accent-color: #0B0B0C"
+            />
+            <span>{ui.product.letterOptIn}</span>
           </label>
 
-          <input type="text" name="company" class="s-vh" tabindex="-1" autocomplete="off" aria-hidden="true" style="background: transparent; border: 0; color: transparent" />
+          <input
+            type="text"
+            name="company"
+            class="s-vh"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+            style="background: transparent; border: 0; color: transparent"
+          />
 
           {
             turnstileSiteKey ? (
               <div
-                class="cf-turnstile"
+                class="cf-turnstile s-preorder__turnstile"
                 data-sitekey={turnstileSiteKey}
                 data-size="flexible"
                 data-appearance="interaction-only"
@@ -108,68 +156,156 @@ const hasSizes = po.sizes.length > 0;
             ) : null
           }
 
-          <button type="submit" class="s-btn s-btn-p" style="width: 100%">{ui.product.preorder}</button>
-          <p style="margin: 0; font-size: 12.5px; color: #615D55">
-            {ui.product.preorderPayNote}{' '}
-            <a href="/legal/privacy" class="s-ul" style="color: inherit">{ui.product.preorderPrivacy}</a>
-          </p>
-          <p data-preorder-error="form" class="s-preorder__err" hidden></p>
+          <div class="s-preorder__actions">
+            <button type="submit" class="s-btn s-btn-p" style="width: 100%">{ui.product.preorder}</button>
+            <p class="s-preorder__note">
+              {ui.product.preorderPayNote}{' '}
+              <a href="/legal/privacy" class="s-ul" style="color: inherit">{ui.product.preorderPrivacy}</a>
+            </p>
+            <p data-preorder-error="form" class="s-preorder__err" hidden></p>
+          </div>
         </form>
       )
     }
   </div>
 </dialog>
 
-<style>
+<style is:global>
+  .s-preorder,
+  .s-preorder * {
+    box-sizing: border-box;
+  }
+  /* One scrollport only — the dialog. Panel never scrolls. */
   .s-preorder {
     border: 0;
     padding: 0;
-    max-width: 100%;
-    background: transparent;
+    margin: auto;
+    width: min(560px, calc(100vw - 24px));
+    max-height: min(85vh, 640px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #ece7de;
+    border-radius: 6px;
+    box-shadow: 0 16px 48px rgba(11, 11, 12, 0.18);
   }
   .s-preorder::backdrop {
     background: rgba(11, 11, 12, 0.45);
   }
   .s-preorder__panel {
     position: relative;
-    width: min(480px, 100vw);
-    max-height: min(92vh, 900px);
-    overflow: auto;
-    margin: auto;
-    padding: 28px 24px 32px;
-    background: #ece7de;
-    border-radius: 6px;
-    box-shadow: 0 16px 48px rgba(11, 11, 12, 0.18);
+    padding: 20px 20px 18px;
+    overflow: visible;
   }
   .s-preorder__x {
     position: absolute;
-    top: 12px;
-    right: 14px;
+    top: 8px;
+    right: 10px;
+    z-index: 1;
     border: 0;
     background: transparent;
-    font-size: 28px;
+    font-size: 24px;
     line-height: 1;
     color: #0b0b0c;
     cursor: pointer;
   }
-  .s-preorder__err {
-    margin: 6px 0 0;
+  .s-preorder__form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .s-preorder__intro {
+    padding-right: 24px;
+    min-width: 0;
+  }
+  .s-preorder__title {
+    margin: 0;
+    font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .s-preorder__sizes {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .s-preorder__chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .s-preorder__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+    width: 100%;
+    min-width: 0;
+  }
+  .s-preorder__grid > div {
+    min-width: 0;
+  }
+  .s-preorder__grid .s-in {
+    width: 100%;
+    max-width: 100%;
+  }
+  .s-preorder__optin {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
     font-size: 13px;
+    color: #3e3b35;
+  }
+  .s-preorder__optin span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .s-preorder__turnstile {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .s-preorder__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 2px;
+  }
+  .s-preorder__note {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #615d55;
+    overflow-wrap: anywhere;
+  }
+  .s-preorder__err {
+    margin: 4px 0 0;
+    font-size: 12px;
     color: #8a1f1f;
   }
+
   @media (max-width: 599px) {
     .s-preorder {
-      width: 100%;
-      height: 100%;
-      max-height: 100%;
-    }
-    .s-preorder__panel {
       width: 100%;
       max-width: 100%;
       height: 100%;
       max-height: 100%;
-      border-radius: 0;
       margin: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .s-preorder__panel {
+      padding: 18px 16px 20px;
+    }
+    .s-preorder__grid {
+      grid-template-columns: 1fr;
+    }
+    .s-preorder__intro {
+      padding-right: 20px;
     }
   }
 </style>

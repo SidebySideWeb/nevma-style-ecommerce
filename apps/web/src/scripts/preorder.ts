@@ -19,6 +19,7 @@ function showErr(form: HTMLFormElement, key: string, message: string) {
   if (!el) return;
   el.hidden = false;
   el.textContent = message;
+  el.scrollIntoView({ block: 'nearest' });
 }
 
 function clearErrs(form: HTMLFormElement) {
@@ -47,20 +48,33 @@ function trapFocus(dialog: HTMLElement, e: KeyboardEvent) {
 
 export function initPreorder() {
   const dialog = document.querySelector<HTMLDialogElement>('[data-preorder-dialog]');
-  const openBtn = document.querySelector<HTMLElement>('[data-preorder-open]');
-  if (!dialog) return;
+  if (!dialog || dialog.dataset.preorderReady === '1') return;
+  dialog.dataset.preorderReady = '1';
 
   let lastFocus: HTMLElement | null = null;
 
   function open() {
-    lastFocus = (document.activeElement as HTMLElement) || openBtn;
-    if (!dialog!.open) dialog!.showModal();
+    lastFocus =
+      (document.activeElement as HTMLElement) ||
+      document.querySelector<HTMLElement>('[data-preorder-open]');
+    if (!dialog!.open) {
+      try {
+        dialog!.showModal();
+      } catch {
+        // Fallback: no-JS page
+        const href = document.querySelector<HTMLAnchorElement>('[data-preorder-open]')?.href;
+        if (href) location.assign(href);
+        return;
+      }
+    }
     document.documentElement.style.overflow = 'hidden';
     const success = dialog!.querySelector<HTMLElement>('[data-preorder-success]');
-    const first = dialog!.querySelector<HTMLElement>(
-      success ? '[data-preorder-success]' : 'input, button.s-chip, [data-preorder-close]',
-    );
-    first?.focus();
+    const focusTarget =
+      success ||
+      dialog!.querySelector<HTMLElement>('input:not([type="hidden"]):not(.s-vh)') ||
+      dialog!.querySelector<HTMLElement>('button.s-chip') ||
+      dialog!.querySelector<HTMLElement>('[data-preorder-close]');
+    focusTarget?.focus();
   }
 
   function close() {
@@ -69,7 +83,9 @@ export function initPreorder() {
     lastFocus?.focus();
   }
 
-  openBtn?.addEventListener('click', (e) => {
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as Element | null)?.closest?.('[data-preorder-open]');
+    if (!trigger || !document.body.contains(dialog)) return;
     e.preventDefault();
     open();
   });
@@ -108,11 +124,12 @@ export function initPreorder() {
     chip.addEventListener('click', () => selectSize(chip));
   }
 
-  // Prefill from PDP reference chips if any were somehow selected (none are), or URL.
   const urlSize = new URLSearchParams(location.search).get('size');
   if (urlSize) {
     const match = chips.find((c) => c.dataset.size === urlSize);
     if (match) selectSize(match);
+  } else if (chips.length === 1) {
+    selectSize(chips[0]!);
   }
 
   form.addEventListener('submit', async (e) => {
@@ -123,6 +140,8 @@ export function initPreorder() {
       return;
     }
     const fd = new FormData(form);
+    const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
     try {
       const res = await fetch('/api/preorder', {
         method: 'POST',
@@ -168,12 +187,14 @@ export function initPreorder() {
       }
       const panel = dialog.querySelector('[data-preorder-panel]');
       if (panel && data.message) {
-        panel.innerHTML = `<div data-preorder-success tabindex="-1" role="status"><p class="s-eb" style="margin:0 0 12px">Preorder</p><p style="margin:0 0 24px;font-size:16px;line-height:1.5">${data.message}</p><button type="button" class="s-btn s-btn-p" data-preorder-close style="width:100%">Close</button></div>`;
+        panel.innerHTML = `<div data-preorder-success tabindex="-1" role="status"><p class="s-eb" style="margin:0 0 12px">Preorder</p><p style="margin:0 0 24px;font-size:16px;line-height:1.5;overflow-wrap:anywhere">${data.message}</p><button type="button" class="s-btn s-btn-p" data-preorder-close style="width:100%">Close</button></div>`;
         panel.querySelector<HTMLElement>('[data-preorder-success]')?.focus();
         panel.querySelector('[data-preorder-close]')?.addEventListener('click', () => close());
       }
     } catch {
       showErr(form, 'form', 'Something went wrong. Try again.');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   });
 }
