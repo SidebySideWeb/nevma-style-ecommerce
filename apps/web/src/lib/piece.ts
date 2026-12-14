@@ -23,6 +23,7 @@ import { pieceQuery } from './sanity/queries';
 import { hasPhotoImage, pickCardPhoto, TONE_BG } from './sanity/image';
 import type { Photo } from './sanity/types';
 import { ui } from '../content/ui';
+import { mergePieceSizes, sizesFromConnect } from './preorder/sizes';
 
 export type PieceSizeChip = {
   size: string;
@@ -111,6 +112,17 @@ export type PiecePageData = {
     pieceId?: string;
     success: string;
   };
+  /** Upcoming only: size reservation (no payment). Replaces notify on the PDP. */
+  preorder: null | {
+    pieceId: string;
+    handle: string;
+    pieceTitle: string;
+    colour: string;
+    reference: string;
+    dropId?: string;
+    dropCode: string;
+    sizes: { size: string; variantId: string }[];
+  };
   countdown: null | {
     opensAtMs: number;
     aria: string;
@@ -197,6 +209,17 @@ type RawPiece = {
     noindex?: boolean;
     image?: { asset?: { _id?: string; url?: string } | null } | null;
   };
+  connectSizes?: {
+    options?: { name?: string; values?: string[] }[] | null;
+    variants?: {
+      gid?: string;
+      title?: string;
+      option1?: string;
+      option2?: string;
+      option3?: string;
+      isDeleted?: boolean;
+    }[] | null;
+  } | null;
 };
 
 type RawBundle = {
@@ -308,30 +331,34 @@ function mapPiece(
   const edition = describeEdition(commerceSized, opensAt, now);
   const upcoming = edition.state === 'upcoming';
   const soldOut = edition.state === 'sold-out';
-  const dropStillClosed = Date.parse(p.drop.opensAt) > now;
   const defaults = raw.defaults?.pieceDefaults;
   const next = raw.nextDrop;
 
-  const variantSizes: PieceSizeChip[] = commerceSized.variants.map((v: PieceVariant) => ({
+  const storefrontSizes = commerceSized.variants.map((v: PieceVariant) => ({
     size: v.size,
     variantId: v.id,
-    qty: upcoming ? 0 : v.quantityAvailable,
-    soldOut: !upcoming && v.quantityAvailable <= 0,
-    lastOne: !upcoming && v.quantityAvailable === 1,
-    aria: upcoming ? v.size : sizeChipAria(v.size, v.quantityAvailable),
   }));
-  // Unpublished Shopify products often have no Storefront variants yet — use the size guide.
-  const sizes: PieceSizeChip[] =
-    variantSizes.length > 0
-      ? variantSizes
-      : (p.sizeGuide?.sizes || []).map((size) => ({
-          size,
-          variantId: '',
-          qty: 0,
-          soldOut: false,
-          lastOne: false,
-          aria: size,
-        }));
+  const connectResolved = sizesFromConnect(p.connectSizes?.options, p.connectSizes?.variants);
+  const resolved = mergePieceSizes({
+    storefront: storefrontSizes,
+    connect: connectResolved,
+    guide: p.sizeGuide?.sizes || [],
+  });
+  const qtyBySize = new Map(
+    commerceSized.variants.map((v: PieceVariant) => [v.size, v.quantityAvailable] as const),
+  );
+  const sizes: PieceSizeChip[] = resolved.map(({ size, variantId }) => {
+    const qty = upcoming ? 0 : (qtyBySize.get(size) ?? 0);
+    const hasLive = commerceSized.variants.some((v) => v.size === size);
+    return {
+      size,
+      variantId,
+      qty,
+      soldOut: !upcoming && hasLive && qty <= 0,
+      lastOne: !upcoming && qty === 1,
+      aria: upcoming ? size : sizeChipAria(size, qty),
+    };
+  });
 
   const colours: PieceColourSwatch[] = [
     {
@@ -381,12 +408,9 @@ function mapPiece(
     } as Photo);
   }
 
-  /** Whole drop still closed → dropId; drop open but piece upcoming → pieceId only. */
-  const notifyTarget = upcoming
-    ? dropStillClosed
-      ? { dropId: p.drop._id || '', pieceId: undefined as string | undefined, code: p.drop.code }
-      : { dropId: undefined as string | undefined, pieceId: p._id, code: p.drop.code }
-    : soldOut && next?.code
+  /** Sold-out next-drop notify only. Upcoming uses preorder instead. */
+  const notifyTarget =
+    !upcoming && soldOut && next?.code
       ? { dropId: next._id || '', pieceId: undefined as string | undefined, code: next.code }
       : null;
 
@@ -485,15 +509,26 @@ function mapPiece(
       })),
     notify: notifyTarget
       ? {
-          label: upcoming ? ui.product.emailWhenOpens : ui.product.hearFirst,
-          button: upcoming
-            ? ui.product.notifyMe
-            : ui.product.notifyMeOf(notifyTarget.code),
+          label: ui.product.hearFirst,
+          button: ui.product.notifyMeOf(notifyTarget.code),
           dropId: notifyTarget.dropId,
           pieceId: notifyTarget.pieceId,
           success: pieceDone,
         }
       : null,
+    preorder:
+      upcoming && p._id
+        ? {
+            pieceId: p._id,
+            handle: p.handle,
+            pieceTitle: p.title,
+            colour: p.colour || '',
+            reference: p.reference || '',
+            dropId: p.drop._id || undefined,
+            dropCode: p.drop.code,
+            sizes: sizes.map((s) => ({ size: s.size, variantId: s.variantId })),
+          }
+        : null,
     countdown: cd
       ? {
           opensAtMs: Date.parse(opensAt),

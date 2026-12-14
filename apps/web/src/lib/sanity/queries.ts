@@ -128,6 +128,10 @@ export const pieceQuery = `{
     title,
     "handle": coalesce(product->store.slug.current, handle.current),
     "shopify": product->store{status, isDeleted, gid, "handle": slug.current},
+    "connectSizes": product->store{
+      options[]{name, values},
+      "variants": variants[]->store{gid, title, option1, option2, option3, isDeleted}
+    },
     number, colour, swatch, reference, cardStory, lead, body, facts, sizeGuide, care, editionSize,
     "editionText": coalesce(editionText, *[_id == "siteSettings"][0].pieceDefaults.editionText),
     gallery[]${photoProjection},

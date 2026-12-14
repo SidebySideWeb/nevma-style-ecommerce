@@ -30,6 +30,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 12 Dec: `siteSettings.pieceDefaults.filmDefault` holds the shared “The art of the edition” film (video + .vtt). Piece pages use the piece’s own film when set; otherwise the site default.
 - DECIDED 12 Dec: CSP `media-src` must allow `https://cdn.sanity.io` (and `blob:`) so product-page films play; without it `default-src 'self'` blocks the MP4.
 - DECIDED 12 Dec (client): product “wear it with” block heading copy is **Find more** (`ui.product.wearItWith`; design/build text updated to match).
+- DECIDED 14 Dec (client): **Preorder** on upcoming product pages = reservation of interest with a size, **no payment**. Replaces notify-me on upcoming PDPs only. Stored as Sanity `preorder` docs; confirmation + “available now” emails; Studio report + Excel export. Sold-out pieces keep notify-me for the next drop.
 
 
 ## Proposed in this kit

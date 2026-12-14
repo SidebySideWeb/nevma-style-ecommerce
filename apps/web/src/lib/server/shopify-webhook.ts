@@ -121,6 +121,15 @@ async function lastPieceAlert(handle: string): Promise<void> {
   }
 }
 
+export async function processPreordersForProduct(productGidOrHandle: string): Promise<void> {
+  const { executePreordersJob } = await import('./jobs/wire');
+  // Full sweep is small (waiting preorders only); product filter can be added later.
+  void productGidOrHandle;
+  await executePreordersJob().catch((err) => {
+    console.error('[preorders] webhook sweep failed', err instanceof Error ? err.message : err);
+  });
+}
+
 export async function handleInventoryUpdate(payload: InventoryPayload): Promise<{
   handle: string | null;
   revalidated: string[];
@@ -132,5 +141,73 @@ export async function handleInventoryUpdate(payload: InventoryPayload): Promise<
   const paths = await pathsForHandle(handle);
   const revalidated = await purgePaths(paths);
   await lastPieceAlert(handle).catch(() => null);
+  await processPreordersForProduct(handle).catch(() => null);
   return { handle, revalidated };
+}
+
+export async function handleProductUpdate(payload: {
+  admin_graphql_api_id?: string;
+  handle?: string;
+}): Promise<{ handle: string | null; revalidated: string[] }> {
+  const handle = payload.handle || null;
+  const paths = handle ? await pathsForHandle(handle) : ['/pieces', '/'];
+  const revalidated = await purgePaths(paths);
+  if (handle || payload.admin_graphql_api_id) {
+    await processPreordersForProduct(payload.admin_graphql_api_id || handle || '').catch(() => null);
+  }
+  return { handle, revalidated };
+}
+
+export async function handleOrderCreate(payload: {
+  name?: string;
+  email?: string;
+  customer?: { email?: string };
+  line_items?: {
+    variant_id?: number | string;
+    variant_title?: string;
+    title?: string;
+    sku?: string;
+    name?: string;
+  }[];
+}): Promise<{ marked: number }> {
+  const { markPreordersPurchased } = await import('./jobs/preorders');
+  const { getWriteClient } = await import('./sanity-write');
+  const { isCommerceMock } = await import('./env');
+
+  const email = (payload.email || payload.customer?.email || '').trim().toLowerCase();
+  if (!email || isCommerceMock()) return { marked: 0 };
+
+  const orderName = payload.name || '';
+  const lines = (payload.line_items || []).map((li) => {
+    const variantGid =
+      li.variant_id != null ? `gid://shopify/ProductVariant/${li.variant_id}` : undefined;
+    const size = (li.variant_title || '').split(' / ')[0]?.trim() || undefined;
+    return { email, variantGid, size, orderName };
+  });
+
+  const marked = await markPreordersPurchased(lines, {
+    now: new Date(),
+    findMatching: async (line) => {
+      if (!sanityConfigured()) return [];
+      return sanityFetch<{ _id: string }[]>(
+        `*[
+          _type == "preorder" &&
+          status in ["waiting","notified"] &&
+          email == $email &&
+          (
+            (defined($variantGid) && variantGid == $variantGid) ||
+            (defined($size) && size == $size)
+          )
+        ]{_id}`,
+        { email: line.email, variantGid: line.variantGid || null, size: line.size || null },
+      );
+    },
+    markPurchased: async (id, purchasedAt, order) => {
+      await getWriteClient()
+        .patch(id)
+        .set({ status: 'purchased', purchasedAt, orderName: order, updatedAt: purchasedAt })
+        .commit();
+    },
+  });
+  return { marked };
 }

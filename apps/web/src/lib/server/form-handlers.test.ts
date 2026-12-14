@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryStore, rateLimit } from './ratelimit';
-import { handleContact, handleNotify, handleSubscribe } from './form-handlers';
+import { handleContact, handleNotify, handlePreorder, handleSubscribe } from './form-handlers';
 
 function jsonRequest(path: string, body: Record<string, unknown>): Request {
   return new Request(`http://localhost${path}`, {
@@ -220,5 +220,98 @@ describe('form API handlers', () => {
     const res = await handleSubscribe(req, deps);
     expect(res.status).toBe(303);
     expect(res.headers.get('location')).toBe('/?sent=1');
+  });
+
+  it('preorder: upserts and emails confirm', async () => {
+    const upsertPreorder = vi.fn(async () => ({ id: 'preorder.x', created: true }));
+    const lookupPreorderPiece = vi.fn(async () => ({
+      title: 'Cap · Sand',
+      handle: 'suede-cap-sand',
+      colour: 'Sand',
+      reference: 'NS-002',
+      dropCode: 'STYLE 002',
+      dropId: 'drop.1',
+      opensAt: '2027-01-01T00:00:00Z',
+      upcoming: true,
+      href: '/pieces/suede-cap-sand',
+      allowedSizes: ['S', 'M', 'L'],
+    }));
+    const res = await handlePreorder(
+      jsonRequest('/api/preorder', {
+        email: 'Alex@Example.com',
+        firstName: 'Alex',
+        lastName: 'Reed',
+        phone: '6912345678',
+        size: 'M',
+        pieceId: 'piece.cap',
+        handle: 'suede-cap-sand',
+        turnstileToken: 'tok',
+      }),
+      { ...deps, upsertPreorder, lookupPreorderPiece },
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.ok).toBe(true);
+    expect(upsertPreorder).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'alex@example.com', size: 'M', firstName: 'Alex' }),
+    );
+    expect(sendEmail).toHaveBeenCalled();
+  });
+
+  it('preorder: refuses invalid size and available pieces', async () => {
+    const upsertPreorder = vi.fn(async () => ({ id: 'preorder.x', created: true }));
+    const lookupPreorderPiece = vi.fn(async () => ({
+      title: 'Cap · Sand',
+      handle: 'suede-cap-sand',
+      colour: 'Sand',
+      reference: 'NS-002',
+      dropCode: 'STYLE 002',
+      opensAt: null,
+      upcoming: true,
+      href: '/pieces/suede-cap-sand',
+      allowedSizes: ['S', 'M'],
+    }));
+    const badSize = await handlePreorder(
+      jsonRequest('/api/preorder', {
+        email: 'a@b.co',
+        firstName: 'A',
+        lastName: 'B',
+        phone: '6912345678',
+        size: 'XL',
+        pieceId: 'piece.cap',
+        handle: 'suede-cap-sand',
+        turnstileToken: 't',
+      }),
+      { ...deps, upsertPreorder, lookupPreorderPiece },
+    );
+    expect(badSize.status).toBe(400);
+    expect(upsertPreorder).not.toHaveBeenCalled();
+
+    lookupPreorderPiece.mockResolvedValueOnce({
+      title: 'Cap · Sand',
+      handle: 'suede-cap-sand',
+      colour: 'Sand',
+      reference: 'NS-002',
+      dropCode: 'STYLE 002',
+      opensAt: null,
+      upcoming: false,
+      href: '/pieces/suede-cap-sand',
+      allowedSizes: ['M'],
+    });
+    const avail = await handlePreorder(
+      jsonRequest('/api/preorder', {
+        email: 'a@b.co',
+        firstName: 'A',
+        lastName: 'B',
+        phone: '6912345678',
+        size: 'M',
+        pieceId: 'piece.cap',
+        handle: 'suede-cap-sand',
+        turnstileToken: 't',
+      }),
+      { ...deps, upsertPreorder, lookupPreorderPiece },
+    );
+    const body = await avail.json();
+    expect(body).toMatchObject({ ok: false, reason: 'available' });
   });
 });

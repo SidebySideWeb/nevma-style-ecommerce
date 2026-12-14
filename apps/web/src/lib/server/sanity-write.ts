@@ -21,7 +21,29 @@ export type SubmissionInput = {
 
 export type CustomerPrefs = { dropAlerts?: boolean; moments?: boolean };
 
-export type AlertKind = 'last-piece' | 'drop-open' | 'piece-open';
+export type AlertKind = 'last-piece' | 'drop-open' | 'piece-open' | 'preorder-available';
+
+export type PreorderInput = {
+  pieceId: string;
+  pieceTitle: string;
+  handle: string;
+  colour: string;
+  reference?: string;
+  dropId?: string;
+  dropCode?: string;
+  size: string | null;
+  variantGid?: string | null;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  phoneE164?: string | null;
+  marketingOptIn?: boolean;
+};
+
+function preorderId(email: string, pieceId: string, size: string | null): string {
+  return `preorder.${sha256(`${email.trim().toLowerCase()}|${pieceId}|${size ?? ''}`)}`;
+}
 
 let clientOverride: SanityClient | null | undefined;
 
@@ -248,4 +270,72 @@ export async function logAlertOnce(
     ...(extra.dropId ? { drop: weakRef(extra.dropId) } : {}),
   });
   return true;
+}
+
+export async function upsertPreorder(
+  input: PreorderInput,
+  client?: SanityClient,
+): Promise<{ id: string; created: boolean }> {
+  const id = preorderId(input.email, input.pieceId, input.size);
+  if (isCommerceMock()) return { id, created: true };
+
+  const c = client ?? getWriteClient();
+  const ts = now();
+  const email = input.email.trim().toLowerCase();
+  const existed = await c.fetch<boolean>('count(*[_id == $id]) > 0', { id });
+
+  if (existed) {
+    await c
+      .patch(id)
+      .set({
+        updatedAt: ts,
+        firstName: input.firstName.trim(),
+        lastName: input.lastName.trim(),
+        phone: input.phone.trim(),
+        ...(input.phoneE164 ? { phoneE164: input.phoneE164 } : {}),
+        ...(input.variantGid ? { variantGid: input.variantGid } : {}),
+        ...(input.marketingOptIn != null ? { marketingOptIn: input.marketingOptIn } : {}),
+        status: 'waiting',
+      })
+      .commit();
+    return { id, created: false };
+  }
+
+  await c.create({
+    _id: id,
+    _type: 'preorder',
+    createdAt: ts,
+    updatedAt: ts,
+    piece: weakRef(input.pieceId),
+    pieceTitle: input.pieceTitle,
+    handle: input.handle,
+    colour: input.colour,
+    ...(input.reference ? { reference: input.reference } : {}),
+    ...(input.dropId ? { drop: weakRef(input.dropId) } : {}),
+    ...(input.dropCode ? { dropCode: input.dropCode } : {}),
+    size: input.size,
+    ...(input.variantGid ? { variantGid: input.variantGid } : {}),
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+    email,
+    phone: input.phone.trim(),
+    ...(input.phoneE164 ? { phoneE164: input.phoneE164 } : {}),
+    marketingOptIn: Boolean(input.marketingOptIn),
+    status: 'waiting',
+  });
+  return { id, created: true };
+}
+
+export async function deletePreorders(
+  filter: string,
+  params: Record<string, unknown> = {},
+  client: SanityClient = getWriteClient(),
+): Promise<number> {
+  if (isCommerceMock()) return 0;
+  const ids = await client.fetch<string[]>(`*[_type == "preorder" && (${filter})]._id`, params);
+  if (!ids.length) return 0;
+  const tx = client.transaction();
+  for (const id of ids) tx.delete(id);
+  await tx.commit();
+  return ids.length;
 }

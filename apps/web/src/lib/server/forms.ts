@@ -41,6 +41,22 @@ export const subscribeSchema = z.object({
   turnstileToken: z.string().optional(),
 });
 
+export const preorderSchema = z.object({
+  email: emailSchema,
+  firstName: z.string().trim().min(1, 'first_name_required'),
+  lastName: z.string().trim().min(1, 'last_name_required'),
+  phone: z.string().trim().min(1, 'phone_required'),
+  size: z.string().trim().optional(),
+  pieceId: z.string().trim().min(1, 'missing_piece'),
+  handle: z.string().trim().min(1, 'missing_handle'),
+  variantGid: z.string().trim().optional(),
+  marketingOptIn: z.string().optional(),
+  company: z.string().optional(),
+  website: z.string().optional(),
+  'cf-turnstile-response': z.string().optional(),
+  turnstileToken: z.string().optional(),
+});
+
 export function isHoneypot(body: Record<string, string>): boolean {
   return Boolean((body.company || body.website || '').trim());
 }

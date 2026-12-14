@@ -23,6 +23,8 @@ Interaction states are reached on the site by the steps in `pages.json` (click "
 ```
 pnpm test:fidelity                              # all pages, both widths (starts astro preview with COMMERCE_MOCK=1)
 FIDELITY_ONLY='^product' pnpm test:fidelity     # one page family
+
+**Preorder modal** (no design board): match the design system (bone ground, 6px radius, Montserrat labels, Nunito body). Capture desktop 1440 and phone 390 screenshots of the open modal for sign-off and keep them under `docs/reports/preorder-modal-{desktop,phone}.png` when regenerating.
 pnpm test:fidelity --project=phone              # one width
 pnpm test:fidelity:self                         # harness self-test (design vs design)
 ```

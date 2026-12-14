@@ -1,0 +1,52 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Announcement from '../../../components/chrome/Announcement.astro';
+import Header from '../../../components/chrome/Header.astro';
+import Footer from '../../../components/chrome/Footer.astro';
+import PreorderModal from '../../../components/product/PreorderModal.astro';
+import { loadChrome } from '../../../lib/chrome';
+import { loadPiece } from '../../../lib/piece';
+import { serverEnv } from '../../../lib/server/env';
+import { ui } from '../../../content/ui';
+import { shouldNoindex } from '../../../lib/seo';
+
+const { handle } = Astro.params;
+if (!handle) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+const cookie = Astro.request.headers.get('cookie');
+const [chrome, piece] = await Promise.all([
+  loadChrome({ onHome: false }),
+  loadPiece(handle, cookie),
+]);
+
+if (!piece?.preorder) {
+  return Astro.redirect(`/pieces/${handle}`, 303);
+}
+
+const turnstileSiteKey = serverEnv('PUBLIC_TURNSTILE_SITE_KEY');
+const title = `Preorder · ${piece.title}`;
+---
+
+<Base
+  title={title}
+  description={ui.product.preorderNote}
+  board="Product"
+  canonical={`/pieces/${piece.handle}/preorder`}
+  noindex={shouldNoindex({ seoNoindex: true })}
+>
+  {chrome.announcement ? <Announcement announcement={chrome.announcement} /> : null}
+  <Header mainNav={chrome.mainNav} menuExtra={chrome.menuExtra} />
+  <main id="main" class="s-wrap s-sec" style="max-width: 520px">
+    <p class="s-eb">{ui.product.preorderEyebrow}</p>
+    <h1 class="s-h2" style="margin: 0 0 8px">{piece.title}</h1>
+    <p style="margin: 0 0 24px; color: #3E3B35">{ui.product.preorderColour(piece.colour)}</p>
+    <PreorderModal preorder={piece.preorder} turnstileSiteKey={turnstileSiteKey} open />
+  </main>
+  <Footer footer={chrome.footer} />
+</Base>
+
+<script>
+  import '../../../scripts/preorder.ts';
+</script>

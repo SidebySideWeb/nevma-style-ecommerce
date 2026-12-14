@@ -130,4 +130,82 @@ export const emailCopy = {
         `- NEVMA Style · London`,
       ].join('\n'),
   },
+
+  /** Preorder confirmation (no payment). */
+  preorderConfirm: {
+    subject: (pieceTitle: string) => `Preorder received · ${pieceTitle}`,
+    text: (input: {
+      firstName: string;
+      pieceTitle: string;
+      colour: string;
+      size: string;
+      dropCode: string;
+      reference: string;
+    }) =>
+      [
+        `Hello ${input.firstName},`,
+        ``,
+        `We have your preorder.`,
+        ``,
+        `Piece: ${input.pieceTitle}`,
+        `Colour: ${input.colour}`,
+        `Size: ${input.size}`,
+        input.dropCode ? `Drop: ${input.dropCode}` : null,
+        input.reference ? `Reference: ${input.reference}` : null,
+        ``,
+        `No payment has been taken. We'll email you as soon as ${input.pieceTitle} is available in size ${input.size}; then you can buy it through the shop as usual.`,
+        ``,
+        `Changed your mind? Reply to this email and we'll remove you.`,
+        ``,
+        `- NEVMA Style · London`,
+      ]
+        .filter((l) => l !== null)
+        .join('\n'),
+  },
+
+  /** Size now buyable for a waiting preorder. */
+  preorderAvailable: {
+    subject: (pieceTitle: string, size: string) => `Available now · ${pieceTitle}, size ${size}`,
+    text: (input: { pieceTitle: string; colour: string; size: string; url: string }) =>
+      [
+        `${input.pieceTitle} in ${input.colour}, size ${input.size}, is available now.`,
+        ``,
+        `Numbered pieces go fast; this email does not hold one for you.`,
+        ``,
+        `Buy it now:`,
+        input.url,
+        ``,
+        `- NEVMA Style · London`,
+      ].join('\n'),
+  },
+
+  /** Optional staff ping for a new preorder. */
+  preorderStaff: {
+    subject: (pieceTitle: string, size: string) => `New preorder · ${pieceTitle} · ${size}`,
+    text: (input: {
+      firstName: string;
+      lastName: string;
+      email: string;
+      phone: string;
+      pieceTitle: string;
+      colour: string;
+      size: string;
+      handle: string;
+      dropCode?: string;
+    }) =>
+      [
+        `New preorder from the site.`,
+        ``,
+        `Name: ${input.firstName} ${input.lastName}`,
+        `Email: ${input.email}`,
+        `Phone: ${input.phone}`,
+        `Piece: ${input.pieceTitle}`,
+        `Colour: ${input.colour}`,
+        `Size: ${input.size}`,
+        `Handle: ${input.handle}`,
+        input.dropCode ? `Drop: ${input.dropCode}` : null,
+      ]
+        .filter((l) => l !== null)
+        .join('\n'),
+  },
 } as const;

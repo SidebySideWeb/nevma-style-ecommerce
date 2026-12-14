@@ -3,6 +3,7 @@ import { structureTool } from 'sanity/structure';
 import { visionTool } from '@sanity/vision';
 import { schemaTypes, SINGLETONS, SYNCED_TYPES, SITE_WRITTEN_TYPES } from './schemaTypes';
 import { structure } from './structure';
+import PreordersTool from './tools/preorders/PreordersTool';
 
 const singletonIds = new Set(SINGLETONS.map((s) => s.id));
 const synced = new Set([...SYNCED_TYPES, ...SITE_WRITTEN_TYPES]);
@@ -13,6 +14,14 @@ export default defineConfig({
   projectId: process.env.SANITY_STUDIO_PROJECT_ID || 'replace-me',
   dataset: process.env.SANITY_STUDIO_DATASET || 'production',
   plugins: [structureTool({ structure }), visionTool({ defaultApiVersion: '2026-10-01' })],
+  tools: (prev) => [
+    ...prev,
+    {
+      name: 'preorders-report',
+      title: 'Preorders',
+      component: PreordersTool,
+    },
+  ],
   schema: {
     types: schemaTypes,
     // singletons cannot be created from the "new document" menu

@@ -352,7 +352,15 @@ Each slot is either a real image (alt required) or a **placeholder** label + ton
 
 ### Requests (not orders)
 
-Studio → **Requests and customers**: contact, notify-me, newsletter. Set status / notes on contact messages.
+Studio → **Requests and customers**: contact, notify-me, newsletter, **Preorders**. Set status / notes on contact messages.
+
+### Preorders report
+
+1. Open Studio → **Requests and customers** → **Preorders** → **Preorders report** (or the **Preorders** tool in the top toolbar).
+2. Filter by status (default: Waiting + notified). Search by name, email, piece.
+3. **Summary** is one row per piece · colour · size (Waiting / Notified / Purchased / Cancelled / Conversion %).
+4. **Export .xlsx** downloads `nevma-style-preorders-YYYY-MM-DD.xlsx` with sheets **Summary** and **Preorders**. **Export .csv** is UTF-8 with BOM for Excel (Greek names).
+5. Preorders hold phone numbers — only editors/admins should have Studio access. Delete a document if a customer asks to be removed.
 
 ---
 

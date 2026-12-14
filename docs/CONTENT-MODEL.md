@@ -23,6 +23,7 @@ Studio: `apps/studio` (Sanity 6.23.0). Validated: `sanity schema validate` 0 err
 | `category` | `category-<slug>` | name, slug, order, intro, comingText, SEO |
 | `product`, `productVariant`, `collection` | `shopifyProduct-<id>` … | **Written by Sanity Connect, read-only.** All data under `store` (title, slug = handle, status, isDeleted, priceRange, options, variants, metafields, shop.domain; variant: sku, price, option1–3, inventory.isAvailable). No stock quantities. Never created or edited by hand. |
 | `formSubmission` | `submission.<uuid>` | **Written by the site.** Notify-me, contact and newsletter requests (see COMMERCE.md §7). Staff set status and notes. |
+| `preorder` | `preorder.<sha>` | **Written by the site.** Size reservation (no payment) on upcoming pieces: name, email, phone, piece, colour, size, status (`waiting` → `notified` → `purchased` \| `cancelled`). Deduped by email + piece + size. |
 | `customerProfile` | `customer.<shopify id>` | **Written by the site.** Wishlist (weak refs to pieces) and drop-alert / Moments preferences per signed-in customer. |
 | `alertLog` | `alert.<kind>.<slug>` | **Written by the site.** One per alert sent (last piece, drop open, piece open), so nothing is sent twice. |
 | `infoPage` | `info-<slug>` | title, slug (shipping, returns · terms, privacy, cookies), section (care/legal), order, meta, body (prose: paragraph, h3, bullets, italic/bold, links, notice box, table with optional button), SEO |
@@ -48,6 +49,6 @@ State of a piece and every stock sentence (Shopify + drop date), drop eyebrows (
 ```
 
 ## Webhook
-Filter out site-written types: `!(_type in ["formSubmission", "customerProfile", "alertLog"])`.
+Filter out site-written types: `!(_type in ["formSubmission", "customerProfile", "alertLog", "preorder"])`.
 Also include `product` and `collection` (synced by Sanity Connect): product → the piece that references it (`*[_type=="piece" && product._ref==$id]`) and its drop/category pages.
 Sanity → `POST /api/revalidate` (projection `{_type, _id, "slug": coalesce(slug.current, handle.current)}`, secret header). Map: piece → its page, its drop, its category, `/pieces`, `/`; drop → drop page, its pieces, `/`, `/pieces`; category → its page; infoPage/clientCarePage → client-care and legal routes; siteSettings/homePage/storyPage/shopPages → all pages (full revalidate).

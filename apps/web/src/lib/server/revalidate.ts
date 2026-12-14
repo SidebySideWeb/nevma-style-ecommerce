@@ -1,7 +1,7 @@
 import { sanityFetch, sanityConfigured } from '../sanity/client';
 import { isCommerceMock, serverEnv } from './env';
 
-const PRIVATE_TYPES = new Set(['formSubmission', 'customerProfile', 'alertLog']);
+const PRIVATE_TYPES = new Set(['formSubmission', 'customerProfile', 'alertLog', 'preorder']);
 
 export type SanityHookBody = {
   _type?: string;

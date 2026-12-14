@@ -17,3 +17,5 @@
 | Q13 | Launch day in December and the dates NEVMA must deliver: live Shopify store + products + stock, Viva live account, real photos, legal texts. The old plan had the store by 18 Dec and Viva live by 15 Jan; both now have to move before launch. | NEVMA | To agree |
 | Q14 | Sanity Connect is installed by the store owner (NEVMA) and authorised against the Style Sanity project; who does it and when (needs the live store). | NEVMA + you | With the live store |
 | Q15 | VAT and duties wording for a UK company selling in EUR (Shipping page, Bag note, Terms). | NEVMA + accountant | Placeholder: “Prices are in euros and include VAT [confirm VAT wording with NEVMA's accountant].” |
+| Q16 | Privacy policy: confirm the preorder paragraph (name, email, phone, piece, size; purpose: tell you when available; retention 6–12 months; remove by reply / client care). | NEVMA + lawyer | Draft added under legal/privacy when content is edited; flagged here |
+| Q17 | Preorder early-access window (`PREORDER_EARLY_ACCESS_MINUTES`) before drop open when stock is already published — build signed `ea` links? | NEVMA | Not built (TODO); default 0 |

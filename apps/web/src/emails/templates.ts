@@ -101,3 +101,64 @@ export function renderLastPiece(title: string, url: string): RenderedEmail {
     }),
   };
 }
+
+export function renderPreorderConfirm(input: {
+  firstName: string;
+  pieceTitle: string;
+  colour: string;
+  size: string;
+  dropCode: string;
+  reference: string;
+  url: string;
+}): RenderedEmail {
+  const subject = emailCopy.preorderConfirm.subject(input.pieceTitle);
+  const text = emailCopy.preorderConfirm.text(input);
+  return {
+    subject,
+    text,
+    html: brandHtml({
+      title: subject,
+      paragraphs: textToParagraphs(text),
+      cta: { label: 'See the piece', href: input.url },
+    }),
+  };
+}
+
+export function renderPreorderAvailable(input: {
+  pieceTitle: string;
+  colour: string;
+  size: string;
+  url: string;
+}): RenderedEmail {
+  const subject = emailCopy.preorderAvailable.subject(input.pieceTitle, input.size);
+  const text = emailCopy.preorderAvailable.text(input);
+  return {
+    subject,
+    text,
+    html: brandHtml({
+      title: subject,
+      paragraphs: textToParagraphs(text),
+      cta: { label: 'Buy it now', href: input.url },
+    }),
+  };
+}
+
+export function renderPreorderStaff(input: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  pieceTitle: string;
+  colour: string;
+  size: string;
+  handle: string;
+  dropCode?: string;
+}): RenderedEmail {
+  const subject = emailCopy.preorderStaff.subject(input.pieceTitle, input.size);
+  const text = emailCopy.preorderStaff.text(input);
+  return {
+    subject,
+    text,
+    html: brandHtml({ title: subject, paragraphs: textToParagraphs(text) }),
+  };
+}

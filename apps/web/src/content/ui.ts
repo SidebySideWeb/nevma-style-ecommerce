@@ -120,6 +120,21 @@ export const ui = {
     emailWhenOpens: 'Email me when it opens',
     notifyMe: 'Notify me',
     notifyMeOf: (drop: string) => `Notify me of ${drop}`,
+    preorder: 'Preorder',
+    preorderEyebrow: 'Preorder',
+    preorderColour: (colour: string) => `Colour · ${colour}`,
+    preorderNote:
+      "We'll email you as soon as this piece is available in your size.",
+    preorderPayNote:
+      "No payment now. We'll email you as soon as this piece is available in your size.",
+    preorderPrivacy: 'Privacy',
+    preorderSuccess: (title: string, colour: string, size: string) =>
+      `We have your preorder for ${title} · ${colour} · size ${size}. We'll email you as soon as it's available.`,
+    preorderAvailableNow: "Good news: it's available now.",
+    preorderClose: 'Close',
+    firstName: 'First name',
+    lastName: 'Last name',
+    phone: 'Phone',
     letterOptIn: 'Also send me the NEVMA Style letter (about once a month)',
     turnstileNote: 'Protected by Cloudflare Turnstile. We email you once, then delete the request.',
     liveStock: 'Live from our stock',

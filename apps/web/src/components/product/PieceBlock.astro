@@ -2,6 +2,7 @@
 import type { PiecePageData } from '../../lib/piece';
 import { ui } from '../../content/ui';
 import EditionPips from '../ui/EditionPips.astro';
+import PreorderModal from './PreorderModal.astro';
 import { TONE_BG, TONE_FG, hasPhotoImage, placeholderLabel, resolvePhoto, slots } from '../../lib/sanity/image';
 import { isCommerceMock } from '../../lib/server/env';
 
@@ -9,9 +10,17 @@ interface Props {
   piece: PiecePageData;
   notified?: boolean;
   turnstileSiteKey?: string;
+  preorderOk?: boolean;
+  preorderSuccess?: string | null;
 }
 
-const { piece: p, notified = false, turnstileSiteKey } = Astro.props;
+const {
+  piece: p,
+  notified = false,
+  turnstileSiteKey,
+  preorderOk = false,
+  preorderSuccess = null,
+} = Astro.props;
 const pipSize = 'width: 11px; height: 11px';
 const soldFilter = p.soldOut ? 'grayscale(1)' : 'none';
 /** Fidelity: design uses local JPEGs; prefer them in mock when we have a handle match. */
@@ -268,6 +277,30 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
               <li>{p.buyNotes[1]}</li>
             </ul>
           </>
+        ) : null
+      }
+
+      {
+        p.preorder && !preorderOk ? (
+          <>
+            <a
+              href={`/pieces/${p.handle}/preorder`}
+              class="s-btn s-btn-p"
+              style="width: 100%; text-align: center; text-decoration: none"
+              data-preorder-open
+              >{ui.product.preorder}</a
+            >
+            <PreorderModal preorder={p.preorder} turnstileSiteKey={turnstileSiteKey} />
+          </>
+        ) : null
+      }
+
+      {
+        p.preorder && preorderOk ? (
+          <p role="status" style="margin: 0; padding: 16px; border: 1px solid #0B0B0C; border-radius: 6px; font-size: 15px">
+            {preorderSuccess ||
+              ui.product.preorderSuccess(p.title, p.colour, '—')}
+          </p>
         ) : null
       }
 

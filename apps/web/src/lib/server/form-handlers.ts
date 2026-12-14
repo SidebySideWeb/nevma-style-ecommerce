@@ -3,9 +3,10 @@ import {
   formError,
   formSuccess,
   parseForm,
+  wantsJson,
 } from './http';
 import { isCommerceMock, serverEnv } from './env';
-import { createSubmission } from './sanity-write';
+import { createSubmission, upsertPreorder } from './sanity-write';
 import { rateLimit } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
 import { sendEmail } from './resend';
@@ -14,6 +15,7 @@ import {
   isHoneypot,
   notifySchema,
   parseBody,
+  preorderSchema,
   subscribeSchema,
   truthyFlag,
   turnstileTokenOf,
@@ -24,34 +26,58 @@ import {
   renderNewsletterConfirm,
   renderNotifyConfirm,
   renderPieceNotifyConfirm,
+  renderPreorderConfirm,
+  renderPreorderStaff,
 } from '../../emails/templates';
 import { formatOpensDayAtTime } from '../commerce/format';
+import { normalisePhone } from '../preorder/phone';
+
+export type PreorderPieceLookup = {
+  title: string;
+  handle: string;
+  colour: string;
+  reference: string;
+  dropId?: string;
+  dropCode: string;
+  opensAt: string | null;
+  upcoming: boolean;
+  href: string;
+  allowedSizes: string[];
+};
 
 export type FormHandlerDeps = {
   rateLimit: typeof rateLimit;
   verifyTurnstile: typeof verifyTurnstile;
   createSubmission: typeof createSubmission;
+  upsertPreorder: typeof upsertPreorder;
   sendEmail: typeof sendEmail;
   isMock: () => boolean;
   careTo: () => string | undefined;
+  preorderNotifyStaff: () => boolean;
+  siteUrl: () => string;
   lookupDrop: (dropId: string) => Promise<{ code: string; name: string } | null>;
   lookupPiece: (
     pieceId: string,
   ) => Promise<{ title: string; handle: string; opensAt: string | null } | null>;
   /** Fallback when the form omitted pieceId (cached markup). */
   resolvePieceId: (handle: string) => Promise<string | null>;
+  lookupPreorderPiece: (pieceId: string) => Promise<PreorderPieceLookup | null>;
 };
 
 const defaultDeps: FormHandlerDeps = {
   rateLimit,
   verifyTurnstile,
   createSubmission,
+  upsertPreorder,
   sendEmail,
   isMock: isCommerceMock,
   careTo: () => serverEnv('CLIENT_CARE_TO'),
+  preorderNotifyStaff: () => serverEnv('PREORDER_NOTIFY_STAFF') === '1',
+  siteUrl: () => (serverEnv('PUBLIC_SITE_URL') || 'http://localhost:4321').replace(/\/$/, ''),
   lookupDrop: async () => null,
   lookupPiece: async () => null,
   resolvePieceId: async () => null,
+  lookupPreorderPiece: async () => null,
 };
 
 async function requireHuman(
@@ -202,4 +228,153 @@ export async function handleSubscribe(
   await deps.sendEmail({ to: parsed.data.email, ...mail }).catch(() => null);
 
   return formSuccess(request, '/', { form: 'newsletter' });
+}
+
+function maskEmail(email: string): string {
+  const [u, d] = email.split('@');
+  if (!d) return '***';
+  return `${(u || '').slice(0, 1)}***@${d}`;
+}
+
+function maskPhone(phone: string): string {
+  const d = phone.replace(/\D/g, '');
+  if (d.length < 4) return '***';
+  return `***${d.slice(-4)}`;
+}
+
+export async function handlePreorder(
+  request: Request,
+  overrides: Partial<FormHandlerDeps> = {},
+): Promise<Response> {
+  const deps = { ...defaultDeps, ...overrides };
+  const ip = clientIp(request);
+  const body = await parseForm(request);
+  const handleHint = (body.handle || '').trim();
+  const redirect = handleHint ? `/pieces/${handleHint}/preorder` : '/pieces';
+
+  const limited = await deps.rateLimit(ip, 'preorder', { limit: 5, windowMs: 60_000 });
+  if (!limited.ok) return formError(request, 'rate_limited', 429, redirect);
+
+  if (isHoneypot(body)) return formSuccess(request, redirect, { form: 'preorder' });
+
+  const parsed = parseBody(preorderSchema, body);
+  if (!parsed.ok) return formError(request, parsed.error, 400, redirect);
+
+  if (!(await requireHuman(body, ip, deps))) {
+    return formError(request, 'turnstile', 400, redirect);
+  }
+
+  const data = parsed.data;
+  const piece = await deps.lookupPreorderPiece(data.pieceId);
+  if (!piece) return formError(request, 'missing_piece', 400, redirect);
+
+  if (!piece.upcoming) {
+    if (wantsJson(request)) {
+      return Response.json({
+        ok: false,
+        reason: 'available',
+        href: piece.href,
+        message: 'Good news: it’s available now.',
+      });
+    }
+    return new Response(null, {
+      status: 303,
+      headers: { location: piece.href },
+    });
+  }
+
+  const sizeRaw = (data.size || '').trim();
+  let size: string | null = sizeRaw || null;
+  if (piece.allowedSizes.length) {
+    if (!size || !piece.allowedSizes.includes(size)) {
+      return formError(request, 'invalid_size', 400, redirect);
+    }
+  } else {
+    size = null;
+  }
+
+  const phone = normalisePhone(data.phone);
+  const marketingOptIn = truthyFlag(data.marketingOptIn);
+
+  await deps.upsertPreorder({
+    pieceId: data.pieceId,
+    pieceTitle: piece.title,
+    handle: piece.handle,
+    colour: piece.colour,
+    reference: piece.reference,
+    dropId: piece.dropId,
+    dropCode: piece.dropCode,
+    size,
+    variantGid: data.variantGid || null,
+    firstName: data.firstName,
+    lastName: data.lastName,
+    email: data.email,
+    phone: phone.display,
+    phoneE164: phone.e164,
+    marketingOptIn,
+  });
+
+  if (marketingOptIn) {
+    await deps
+      .createSubmission({ form: 'newsletter', email: data.email })
+      .catch(() => null);
+  }
+
+  const sizeLabel = size || '—';
+  const pieceUrl = `${deps.siteUrl()}${piece.href}`;
+  const mail = renderPreorderConfirm({
+    firstName: data.firstName,
+    pieceTitle: piece.title,
+    colour: piece.colour,
+    size: sizeLabel,
+    dropCode: piece.dropCode,
+    reference: piece.reference,
+    url: pieceUrl,
+  });
+  await deps.sendEmail({ to: data.email, ...mail }).catch((err) => {
+    console.error(
+      '[preorder] confirm email failed',
+      maskEmail(data.email),
+      err instanceof Error ? err.message : err,
+    );
+  });
+
+  if (deps.preorderNotifyStaff()) {
+    const careTo = deps.careTo();
+    if (careTo) {
+      const staff = renderPreorderStaff({
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        phone: phone.display,
+        pieceTitle: piece.title,
+        colour: piece.colour,
+        size: sizeLabel,
+        handle: piece.handle,
+        dropCode: piece.dropCode,
+      });
+      await deps.sendEmail({ to: careTo, ...staff }).catch(() => null);
+    }
+  }
+
+  console.info(
+    '[preorder] saved',
+    maskEmail(data.email),
+    maskPhone(phone.display),
+    piece.handle,
+    sizeLabel,
+  );
+
+  const successPath = `/pieces/${piece.handle}?preorder=ok&size=${encodeURIComponent(sizeLabel)}&colour=${encodeURIComponent(piece.colour)}`;
+  if (wantsJson(request)) {
+    return Response.json({
+      ok: true,
+      form: 'preorder',
+      message: `We have your preorder for ${piece.title} · ${piece.colour} · size ${sizeLabel}. We'll email you as soon as it's available.`,
+    });
+  }
+  return new Response(null, {
+    status: 303,
+    headers: { location: successPath },
+  });
 }

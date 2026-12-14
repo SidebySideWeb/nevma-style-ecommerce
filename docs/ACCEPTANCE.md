@@ -15,6 +15,7 @@
 | AC-10 | Sign in / create account via Customer Account API; account pages show orders, numbers, addresses; sign out | test customer |
 | AC-11 | Wishlist: guest saves, merges on sign-in, remove works, last-piece alert sent once | E2E + Studio (Customers) |
 | AC-12 | Notify-me and contact forms: Turnstile, honeypot, rate limit, stored in Sanity (visible under Requests and customers), emails sent; notify requests deleted after the drop email | API tests + manual |
+| AC-12b | Preorder on upcoming PDP: modal → Sanity `preorder`, confirm email; no duplicate for same email+piece+size; available-now email when size stocks; purchase marks status; Studio report + xlsx | unit + preview manual |
 | AC-13 | Emergency switch works: no Shopify calls, states from Sanity, buy box replaced by notify, bag/account/wishlist hidden | `COMMERCE_ENABLED=false` on a preview |
 | AC-14 | Performance: LCP ≤ 2.0 s, CLS ≤ 0.02, JS ≤ 30 KB gz per page | Lighthouse mobile, bundle report |
 | AC-15 | Accessibility: keyboard paths, focus trap in drawer/menu, labels, contrast as designed, reduced motion | axe + manual |

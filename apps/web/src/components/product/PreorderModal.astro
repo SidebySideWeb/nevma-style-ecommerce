@@ -1,0 +1,175 @@
+---
+import type { PiecePageData } from '../../lib/piece';
+import { ui } from '../../content/ui';
+
+interface Props {
+  preorder: NonNullable<PiecePageData['preorder']>;
+  turnstileSiteKey?: string;
+  open?: boolean;
+  successMessage?: string | null;
+}
+
+const { preorder: po, turnstileSiteKey, open = false, successMessage = null } = Astro.props;
+const hasSizes = po.sizes.length > 0;
+---
+
+<dialog
+  class="s-preorder"
+  data-preorder-dialog
+  aria-labelledby="preorder-title"
+  {...(open ? { open: true } : {})}
+>
+  <div class="s-preorder__panel" data-preorder-panel>
+    <button type="button" class="s-preorder__x" data-preorder-close aria-label={ui.product.preorderClose}
+      >×</button
+    >
+    {
+      successMessage ? (
+        <div data-preorder-success tabindex="-1" role="status">
+          <p class="s-eb" style="margin: 0 0 12px">{ui.product.preorderEyebrow}</p>
+          <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.5">{successMessage}</p>
+          <button type="button" class="s-btn s-btn-p" data-preorder-close style="width: 100%">
+            {ui.product.preorderClose}
+          </button>
+        </div>
+      ) : (
+        <form method="post" action="/api/preorder" data-preorder-form style="display: flex; flex-direction: column; gap: 16px">
+          <div>
+            <p class="s-eb" style="margin: 0 0 8px">{ui.product.preorderEyebrow}</p>
+            <h2 id="preorder-title" class="s-h2" style="margin: 0">{po.pieceTitle}</h2>
+            <p style="margin: 8px 0 0; font-size: 14px; color: #3E3B35">{ui.product.preorderColour(po.colour)}</p>
+            <p style="margin: 12px 0 0; font-size: 14px; color: #3E3B35">{ui.product.preorderNote}</p>
+          </div>
+
+          <input type="hidden" name="pieceId" value={po.pieceId} />
+          <input type="hidden" name="handle" value={po.handle} />
+          <input type="hidden" name="variantGid" value="" data-preorder-variant />
+
+          {
+            hasSizes ? (
+              <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+                <legend class="s-lbl" style="padding: 0">{ui.product.size}</legend>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap" data-preorder-sizes role="radiogroup" aria-label={ui.product.size}>
+                  {po.sizes.map((s) => (
+                    <button
+                      type="button"
+                      class="s-chip"
+                      aria-pressed="false"
+                      data-size={s.size}
+                      data-variant={s.variantId}
+                    >
+                      {s.size}
+                    </button>
+                  ))}
+                </div>
+                <input type="hidden" name="size" value="" data-preorder-size required={hasSizes ? true : undefined} />
+                <p data-preorder-error="size" class="s-preorder__err" hidden></p>
+              </fieldset>
+            ) : null
+          }
+
+          <div>
+            <label for="po-first" class="s-lbl">{ui.product.firstName}</label>
+            <input id="po-first" name="firstName" class="s-in" type="text" autocomplete="given-name" required />
+            <p data-preorder-error="firstName" class="s-preorder__err" hidden></p>
+          </div>
+          <div>
+            <label for="po-last" class="s-lbl">{ui.product.lastName}</label>
+            <input id="po-last" name="lastName" class="s-in" type="text" autocomplete="family-name" required />
+            <p data-preorder-error="lastName" class="s-preorder__err" hidden></p>
+          </div>
+          <div>
+            <label for="po-email" class="s-lbl">{ui.home.emailAddress}</label>
+            <input id="po-email" name="email" class="s-in" type="email" autocomplete="email" required />
+            <p data-preorder-error="email" class="s-preorder__err" hidden></p>
+          </div>
+          <div>
+            <label for="po-phone" class="s-lbl">{ui.product.phone}</label>
+            <input id="po-phone" name="phone" class="s-in" type="tel" autocomplete="tel" required />
+            <p data-preorder-error="phone" class="s-preorder__err" hidden></p>
+          </div>
+
+          <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: #3E3B35">
+            <input type="checkbox" name="marketingOptIn" style="width: 18px; height: 18px; margin: 2px 0 0; accent-color: #0B0B0C" />
+            {ui.product.letterOptIn}
+          </label>
+
+          <input type="text" name="company" class="s-vh" tabindex="-1" autocomplete="off" aria-hidden="true" style="background: transparent; border: 0; color: transparent" />
+
+          {
+            turnstileSiteKey ? (
+              <div
+                class="cf-turnstile"
+                data-sitekey={turnstileSiteKey}
+                data-size="flexible"
+                data-appearance="interaction-only"
+                data-fidelity-ignore
+              />
+            ) : null
+          }
+
+          <button type="submit" class="s-btn s-btn-p" style="width: 100%">{ui.product.preorder}</button>
+          <p style="margin: 0; font-size: 12.5px; color: #615D55">
+            {ui.product.preorderPayNote}{' '}
+            <a href="/legal/privacy" class="s-ul" style="color: inherit">{ui.product.preorderPrivacy}</a>
+          </p>
+          <p data-preorder-error="form" class="s-preorder__err" hidden></p>
+        </form>
+      )
+    }
+  </div>
+</dialog>
+
+<style>
+  .s-preorder {
+    border: 0;
+    padding: 0;
+    max-width: 100%;
+    background: transparent;
+  }
+  .s-preorder::backdrop {
+    background: rgba(11, 11, 12, 0.45);
+  }
+  .s-preorder__panel {
+    position: relative;
+    width: min(480px, 100vw);
+    max-height: min(92vh, 900px);
+    overflow: auto;
+    margin: auto;
+    padding: 28px 24px 32px;
+    background: #ece7de;
+    border-radius: 6px;
+    box-shadow: 0 16px 48px rgba(11, 11, 12, 0.18);
+  }
+  .s-preorder__x {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    border: 0;
+    background: transparent;
+    font-size: 28px;
+    line-height: 1;
+    color: #0b0b0c;
+    cursor: pointer;
+  }
+  .s-preorder__err {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #8a1f1f;
+  }
+  @media (max-width: 599px) {
+    .s-preorder {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+    }
+    .s-preorder__panel {
+      width: 100%;
+      max-width: 100%;
+      height: 100%;
+      max-height: 100%;
+      border-radius: 0;
+      margin: 0;
+    }
+  }
+</style>

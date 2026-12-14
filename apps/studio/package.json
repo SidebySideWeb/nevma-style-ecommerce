@@ -14,17 +14,19 @@
     "link-shopify": "tsx scripts/link-shopify.ts"
   },
   "dependencies": {
+    "@sanity/ui": "^4.4.16",
     "@sanity/vision": "6.23.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "sanity": "6.23.0",
-    "styled-components": "^6.1.18"
+    "styled-components": "^6.1.18",
+    "write-excel-file": "^4.1.17"
   },
   "devDependencies": {
+    "@sanity/client": "8.15.1",
+    "@types/node": "^22.18.0",
     "@types/react": "^19.1.0",
     "tsx": "^4.20.0",
-    "typescript": "^5.9.0",
-    "@types/node": "^22.18.0",
-    "@sanity/client": "8.15.1"
+    "typescript": "^5.9.0"
   }
 }

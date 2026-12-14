@@ -72,6 +72,12 @@ function initBuy(root: HTMLElement) {
     chip.addEventListener('click', () => select(chip));
   }
 
+  const urlSize = new URLSearchParams(location.search).get('size');
+  if (urlSize) {
+    const match = chips.find((c) => c.dataset.size === urlSize && !c.disabled);
+    if (match) select(match);
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!selected) return;
@@ -275,6 +281,7 @@ function init() {
     initWishlist(root);
   }
   initFilm();
+  void import('./preorder').then((m) => m.initPreorder());
 }
 
 if (document.readyState === 'loading') {

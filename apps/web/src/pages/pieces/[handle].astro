@@ -13,6 +13,7 @@ import BagDrawer from '../../components/product/BagDrawer.astro';
 import { loadChrome } from '../../lib/chrome';
 import { loadPiece } from '../../lib/piece';
 import { serverEnv } from '../../lib/server/env';
+import { ui } from '../../content/ui';
 import {
   absoluteUrl,
   photoShareUrl,
@@ -28,6 +29,9 @@ if (!handle) {
 
 const cookie = Astro.request.headers.get('cookie');
 const notified = Astro.url.searchParams.get('sent') === '1';
+const preorderOk = Astro.url.searchParams.get('preorder') === 'ok';
+const preorderSize = Astro.url.searchParams.get('size') || '—';
+const preorderColour = Astro.url.searchParams.get('colour') || '';
 const [chrome, piece] = await Promise.all([
   loadChrome({ onHome: false }),
   loadPiece(handle, cookie),
@@ -36,6 +40,10 @@ const [chrome, piece] = await Promise.all([
 if (!piece) {
   return new Response(null, { status: 404, statusText: 'Not Found' });
 }
+
+const preorderSuccess = preorderOk
+  ? ui.product.preorderSuccess(piece.title, preorderColour || piece.colour, preorderSize)
+  : null;
 
 // Upcoming pages must not stick in ISR: when opensAt passes, the next load needs buy UI.
 if (piece.upcoming) {
@@ -81,7 +89,13 @@ const jsonLd = productJsonLd({
   {chrome.announcement ? <Announcement announcement={chrome.announcement} /> : null}
   <Header mainNav={chrome.mainNav} menuExtra={chrome.menuExtra} />
   <main id="main">
-    <PieceBlock piece={piece} notified={notified} turnstileSiteKey={turnstileSiteKey} />
+    <PieceBlock
+      piece={piece}
+      notified={notified}
+      turnstileSiteKey={turnstileSiteKey}
+      preorderOk={preorderOk}
+      preorderSuccess={preorderSuccess}
+    />
     <AboutThisPiece piece={piece} />
     <FilmBlock film={piece.film} />
     {piece.wearWith ? <WearItWith wearWith={piece.wearWith} /> : null}

@@ -64,7 +64,12 @@ export const alertLog = defineType({
   title: 'Alert sent',
   type: 'document',
   fields: [
-    defineField({ name: 'kind', type: 'string', ...ro, options: { list: ['last-piece', 'drop-open', 'piece-open'] } }),
+    defineField({
+      name: 'kind',
+      type: 'string',
+      ...ro,
+      options: { list: ['last-piece', 'drop-open', 'piece-open', 'preorder-available'] },
+    }),
     defineField({ name: 'piece', type: 'reference', to: [{ type: 'piece' }], weak: true, ...ro }),
     defineField({ name: 'drop', type: 'reference', to: [{ type: 'drop' }], weak: true, ...ro }),
     defineField({ name: 'recipients', type: 'number', ...ro }),
@@ -73,5 +78,73 @@ export const alertLog = defineType({
   preview: { select: { kind: 'kind', piece: 'piece.title', drop: 'drop.code', at: 'sentAt', n: 'recipients' }, prepare: ({ kind, piece, drop, at, n }) => ({ title: `${kind}: ${piece || drop || ''}`, subtitle: `${n ?? 0} emails · ${at ?? ''}` }) },
 });
 
-export const SITE_WRITTEN_TYPES = ['formSubmission', 'customerProfile', 'alertLog'];
-export const requestTypes = [formSubmission, customerProfile, alertLog];
+/**
+ * Reservation of interest with a size. No payment. Written only by the site (`preorder.<uuid>`).
+ * Holds phone numbers — only Studio editors/admins should have dataset read access.
+ */
+export const preorder = defineType({
+  name: 'preorder',
+  title: 'Preorder',
+  type: 'document',
+  fields: [
+    defineField({ name: 'createdAt', type: 'datetime', ...ro }),
+    defineField({ name: 'updatedAt', type: 'datetime', ...ro }),
+    defineField({ name: 'piece', type: 'reference', to: [{ type: 'piece' }], weak: true, ...ro }),
+    defineField({ name: 'pieceTitle', type: 'string', ...ro }),
+    defineField({ name: 'handle', type: 'string', ...ro }),
+    defineField({ name: 'colour', type: 'string', ...ro }),
+    defineField({ name: 'reference', type: 'string', ...ro }),
+    defineField({ name: 'drop', type: 'reference', to: [{ type: 'drop' }], weak: true, ...ro }),
+    defineField({ name: 'dropCode', type: 'string', ...ro }),
+    defineField({ name: 'size', type: 'string', ...ro }),
+    defineField({ name: 'variantGid', type: 'string', ...ro }),
+    defineField({ name: 'firstName', type: 'string', ...ro }),
+    defineField({ name: 'lastName', type: 'string', ...ro }),
+    defineField({ name: 'email', type: 'string', ...ro }),
+    defineField({ name: 'phone', type: 'string', title: 'Phone (as typed)', ...ro }),
+    defineField({ name: 'phoneE164', type: 'string', title: 'Phone (E.164)', ...ro }),
+    defineField({
+      name: 'marketingOptIn',
+      type: 'boolean',
+      title: 'Also wants the NEVMA Style letter',
+      ...ro,
+    }),
+    defineField({
+      name: 'status',
+      type: 'string',
+      title: 'Status',
+      options: {
+        list: [
+          { title: 'Waiting', value: 'waiting' },
+          { title: 'Notified', value: 'notified' },
+          { title: 'Purchased', value: 'purchased' },
+          { title: 'Cancelled', value: 'cancelled' },
+        ],
+        layout: 'radio',
+      },
+      initialValue: 'waiting',
+    }),
+    defineField({ name: 'notifiedAt', type: 'datetime', ...ro }),
+    defineField({ name: 'purchasedAt', type: 'datetime', ...ro }),
+    defineField({ name: 'orderName', type: 'string', ...ro }),
+    defineField({ name: 'internalNote', type: 'text', rows: 2, title: 'Internal note' }),
+  ],
+  orderings: [{ title: 'Newest first', name: 'newest', by: [{ field: 'createdAt', direction: 'desc' }] }],
+  preview: {
+    select: {
+      first: 'firstName',
+      last: 'lastName',
+      title: 'pieceTitle',
+      colour: 'colour',
+      size: 'size',
+      status: 'status',
+    },
+    prepare: ({ first, last, title, colour, size, status }) => ({
+      title: [first, last].filter(Boolean).join(' ') || '(no name)',
+      subtitle: [title, colour, size, status].filter(Boolean).join(' · '),
+    }),
+  },
+});
+
+export const SITE_WRITTEN_TYPES = ['formSubmission', 'customerProfile', 'alertLog', 'preorder'];
+export const requestTypes = [formSubmission, customerProfile, alertLog, preorder];
