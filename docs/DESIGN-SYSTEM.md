@@ -19,7 +19,7 @@ The CSS is generated from the canvas and already exact: `design/build/css/style.
 | Rule gradient | `#00E5F0 → #E600F0 55% → #F0E81C` | 1 px rules, link underline on hover, h2 underline |
 
 ## Type
-Montserrat 300/400/500 (display, names, labels; uppercase with wide tracking) and Nunito Sans (body, variable, italic). Key classes: `.s-disp` (300, uppercase, 0.16em), `.s-h2` (clamp(15px,1.3vw,19px), 0.38em, gradient underline), `.s-eb` eyebrow (12px/500/0.34em, `#615D55`), `.s-name` (uppercase 0.2em), `.s-price` (tabular numbers, 0.08em).
+Montserrat 300/400/500 (only these weights are shipped) and Nunito Sans (body, variable, italic). **300 only when the rendered size is ≥32px** (class `.s-disp--light`). Otherwise Montserrat is 400+. Tracked uppercase labels are 500, min 12px, contrast `#3E3B35` (dark surfaces `#D2D2DA`). Key classes: `.s-disp` (400, uppercase, 0.16em; add `--light` for 300 at ≥32px), `.s-h2` (clamp(15px,1.3vw,19px), 500, 0.38em, gradient underline), `.s-eb` eyebrow (12px/500/0.34em), `.s-name` (500, uppercase 0.2em), `.s-price` (400, tabular, 0.08em).
 
 ## Layout
 `.s-wrap`: max 1440, gutters 20 / 40 (≥768) / 112 (≥1280). `.s-sec`: 56 / 80 / 104 px block padding. Breakpoints used by the boards: 600, 768, 900, 1020, 1024, 1280.

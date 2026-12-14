@@ -29,7 +29,7 @@ const imgStyle =
     <p class="s-eb">{h.eyebrow}</p>
     <h1
       id="hero-title"
-      class="s-disp"
+      class="s-disp s-disp--light"
       style="margin: 0; font-size: clamp(36px, 4.6vw, 68px); letter-spacing: 0.2em; line-height: 1.25"
       >{
         h.titleLines.map((line, i) => (
@@ -97,11 +97,11 @@ const imgStyle =
         slot="fallback"
         class="s-onimg"
         style="position: absolute; left: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 100px; background: rgba(0,0,0,0.66); color: #F5F5F7"
-        ><span class="s-f" style="font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase"
+        ><span class="s-f" style="font-size: 12px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase"
           >{h.piece.title}</span
         ><EditionPips filled={h.piece.edition.meter.filled} total={h.piece.edition.meter.total} /><span
           class="s-f"
-          style="font-size: 11px; letter-spacing: 0.18em">{h.piece.edition.stockLine}</span
+          style="font-size: 12px; font-weight: 500; letter-spacing: 0.18em">{h.piece.edition.stockLine}</span
         ></span
       >
     </HeroPieceMeter>

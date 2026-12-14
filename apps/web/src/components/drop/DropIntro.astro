@@ -16,7 +16,7 @@ const { drop: d } = Astro.props;
       id="drop-title"
       style="margin: 0; display: flex; align-items: baseline; gap: 12px 40px; flex-wrap: wrap"
       ><span
-        class="s-disp"
+        class="s-disp s-disp--light"
         style="font-size: clamp(64px, 11vw, 176px); letter-spacing: 0.08em; line-height: 0.95"
         >{d.code}</span
       ><span
@@ -39,7 +39,7 @@ const { drop: d } = Astro.props;
       }
       <dl class="s-meta" style="margin: 0">
         <div
-          ><dt class="s-eb" style="font-size: 10.5px">{ui.drop.pieces}</dt><dd
+          ><dt class="s-eb">{ui.drop.pieces}</dt><dd
             class="s-disp"
             style="margin: 6px 0 0; font-size: 30px; letter-spacing: 0.04em"
             >{d.piecesCountLabel}</dd
@@ -48,7 +48,7 @@ const { drop: d } = Astro.props;
         {
           d.editionLabel ? (
             <div
-              ><dt class="s-eb" style="font-size: 10.5px">{ui.drop.editionEach}</dt><dd
+              ><dt class="s-eb">{ui.drop.editionEach}</dt><dd
                 class="s-disp"
                 style="margin: 6px 0 0; font-size: 30px; letter-spacing: 0.04em"
                 >{d.editionLabel}</dd
@@ -59,7 +59,7 @@ const { drop: d } = Astro.props;
         {
           !d.upcoming ? (
             <div
-              ><dt class="s-eb" style="font-size: 10.5px">{ui.drop.left}</dt><dd
+              ><dt class="s-eb">{ui.drop.left}</dt><dd
                 style="margin: 6px 0 0; display: flex; align-items: baseline; gap: 10px"
                 ><span class="s-disp" style="font-size: 30px; letter-spacing: 0.04em"
                   >{d.leftPad}</span

@@ -37,7 +37,7 @@ function visible(row: PiecesRow): boolean {
     hidden={p.view !== 'index' ? true : undefined}
     style={p.view !== 'index' ? 'display: none' : undefined}
   >
-    <div class="s-ixh s-eb" aria-hidden="true" style="font-size: 10.5px"
+    <div class="s-ixh s-eb" aria-hidden="true" style="font-size: 12px"
       ><span>{ui.pieces.colNo}</span><span></span><span>{ui.pieces.colPiece}</span><span
         >{ui.pieces.colDrop}</span
       ><span>{ui.pieces.colEdition}</span><span style="text-align: right">{ui.pieces.colPrice}</span
@@ -133,7 +133,7 @@ function visible(row: PiecesRow): boolean {
                 )}
                 <span
                   class="s-f"
-                  style={`position: absolute; left: 16px; top: 14px; font-size: 11px; letter-spacing: 0.26em; color: ${row.numberColor}`}
+                  style={`position: absolute; left: 16px; top: 14px; font-size: 12px; font-weight: 500; letter-spacing: 0.26em;  color: ${row.numberColor}`}
                   >{row.numberLabel}</span
                 >
               </span>

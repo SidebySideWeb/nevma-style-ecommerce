@@ -54,7 +54,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
                   <circle cx="9" cy="10" r="1.6"></circle>
                   <path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"></path>
                 </svg>
-                <span class="s-f" style="font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase">{placeholderLabel(photo)}</span>
+                <span class="s-f" style="font-size: 12px; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase">{placeholderLabel(photo)}</span>
               </span>
             )}
           </li>
@@ -91,7 +91,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
     <div class="s-buy">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
         <div style="display: flex; flex-direction: column; gap: 8px">
-          <p class="s-eb" style="font-size: 11px">{p.eyebrow}</p>
+          <p class="s-eb">{p.eyebrow}</p>
           <h1 class="s-name" style="margin: 0; font-size: 19px; letter-spacing: 0.2em; line-height: 1.45">{p.title}</h1>
           <p class="s-price" style="margin: 0; font-size: 17px">{p.priceLabel}</p>
         </div>
@@ -164,7 +164,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
       {
         !p.soldOut && p.colours.length ? (
           <div style="display: flex; flex-direction: column; gap: 12px">
-            <p class="s-eb" style="font-size: 11px; color: #0B0B0C"
+            <p class="s-eb" style="color: #0B0B0C"
               >{ui.product.colour} · <span style="color: #615D55">{p.colour}</span></p
             >
             <div style="display: flex; gap: 10px">
@@ -196,7 +196,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
           <div style="display: flex; flex-direction: column; gap: 12px">
             <p
               class="s-eb"
-              style="font-size: 11px; color: #0B0B0C; margin: 0; display: flex; justify-content: space-between"
+              style="font-size: 12px; font-weight: 500; color: #0B0B0C; margin: 0; display: flex; justify-content: space-between"
               >{ui.product.size}{' '}
               <a
                 href="#info-title"
@@ -230,7 +230,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
               <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
                 <legend
                   class="s-eb"
-                  style="font-size: 11px; color: #0B0B0C; padding: 0; margin-bottom: 12px; width: 100%; display: flex; justify-content: space-between"
+                  style="font-size: 12px; font-weight: 500; color: #0B0B0C; padding: 0; margin-bottom: 12px; width: 100%; display: flex; justify-content: space-between"
                   >{ui.product.size}{' '}
                   <a
                     href="#info-title"
@@ -352,7 +352,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
         ) : null
       }
 
-      <p class="s-f" style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; color: #615D55">
+      <p class="s-f" style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #3E3B35">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
           ><rect x="5" y="10.5" width="14" height="9.5" rx="1.5"></rect><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"></path></svg
         >
@@ -372,7 +372,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
     <noscript>
       <form method="post" action="/api/cart" style="display: flex; flex-direction: column; gap: 12px; padding: 20px">
         <fieldset style="border: 0; margin: 0; padding: 0">
-          <legend class="s-eb" style="font-size: 11px">{ui.product.size}</legend>
+          <legend class="s-eb">{ui.product.size}</legend>
           <div style="display: flex; gap: 8px; flex-wrap: wrap">
             {
               p.sizes

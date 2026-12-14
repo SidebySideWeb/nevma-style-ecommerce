@@ -109,7 +109,7 @@ function editionNumber(n?: number): string {
               ) : null}
               <div class="s-panel" style="display: flex; flex-direction: column; gap: 12px">
                 <p class="s-eb" style="color: #0B0B0C">{ui.account.yourPieces}</p>
-                <p class="s-disp" style="margin: 0; font-size: 34px; letter-spacing: 0.04em">
+                <p class="s-disp s-disp--light" style="margin: 0; font-size: 34px; letter-spacing: 0.04em">
                   {p.overview.piecesCount}
                 </p>
                 <p style="margin: 0; font-size: 15px; color: #3E3B35">{p.overview.piecesNote}</p>
@@ -216,11 +216,11 @@ function editionNumber(n?: number): string {
                     style="margin: 0; font-size: 14.5px; padding-top: 18px; border-top: 1px solid #CFC7B8"
                   >
                     <div>
-                      <dt style="font-weight: 700">Delivery</dt>
+                      <dt style="font-weight: 500">Delivery</dt>
                       <dd style="margin: 4px 0 0; color: #3E3B35">{order.delivery}</dd>
                     </div>
                     <div>
-                      <dt style="font-weight: 700">Total</dt>
+                      <dt style="font-weight: 500">Total</dt>
                       <dd style="margin: 4px 0 0; color: #3E3B35">
                         {order.total != null ? formatOrderPrice(order.total) : ''}
                         {order.tax != null ? ` including ${formatOrderPrice(order.tax)} VAT` : ''}
@@ -258,7 +258,7 @@ function editionNumber(n?: number): string {
                       Default
                     </span>
                   ) : addr.label ? (
-                    <span class="s-eb" style="font-size: 10.5px">
+                    <span class="s-eb">
                       {addr.label}
                     </span>
                   ) : null}
