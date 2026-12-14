@@ -290,7 +290,6 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
               data-preorder-open
               >{ui.product.preorder}</a
             >
-            <PreorderModal preorder={p.preorder} turnstileSiteKey={turnstileSiteKey} />
           </>
         ) : null
       }
@@ -361,6 +360,11 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
       </p>
     </div>
   </div>
+  {
+    p.preorder && !preorderOk ? (
+      <PreorderModal preorder={p.preorder} turnstileSiteKey={turnstileSiteKey} />
+    ) : null
+  }
 </section>
 
 {

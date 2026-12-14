@@ -46,27 +46,44 @@ function trapFocus(dialog: HTMLElement, e: KeyboardEvent) {
   }
 }
 
+function fallbackHref(): string | null {
+  const a = document.querySelector<HTMLAnchorElement>('[data-preorder-open]');
+  return a?.getAttribute('href') || a?.href || null;
+}
+
 export function initPreorder() {
   const dialog = document.querySelector<HTMLDialogElement>('[data-preorder-dialog]');
   if (!dialog || dialog.dataset.preorderReady === '1') return;
   dialog.dataset.preorderReady = '1';
 
+  // Escape absolute buy-box / overflow ancestors (Safari dialog bugs).
+  if (dialog.parentElement !== document.body) {
+    document.body.appendChild(dialog);
+  }
+
   let lastFocus: HTMLElement | null = null;
+  let ignoreBackdrop = false;
 
   function open() {
     lastFocus =
       (document.activeElement as HTMLElement) ||
       document.querySelector<HTMLElement>('[data-preorder-open]');
-    if (!dialog!.open) {
-      try {
-        dialog!.showModal();
-      } catch {
-        // Fallback: no-JS page
-        const href = document.querySelector<HTMLAnchorElement>('[data-preorder-open]')?.href;
-        if (href) location.assign(href);
-        return;
-      }
+
+    ignoreBackdrop = true;
+    try {
+      if (!dialog!.open) dialog!.showModal();
+    } catch {
+      const href = fallbackHref();
+      if (href) location.assign(href);
+      return;
     }
+
+    if (!dialog!.open) {
+      const href = fallbackHref();
+      if (href) location.assign(href);
+      return;
+    }
+
     document.documentElement.style.overflow = 'hidden';
     const success = dialog!.querySelector<HTMLElement>('[data-preorder-success]');
     const focusTarget =
@@ -75,6 +92,9 @@ export function initPreorder() {
       dialog!.querySelector<HTMLElement>('button.s-chip') ||
       dialog!.querySelector<HTMLElement>('[data-preorder-close]');
     focusTarget?.focus();
+    requestAnimationFrame(() => {
+      ignoreBackdrop = false;
+    });
   }
 
   function close() {
@@ -83,18 +103,25 @@ export function initPreorder() {
     lastFocus?.focus();
   }
 
-  document.addEventListener('click', (e) => {
-    const trigger = (e.target as Element | null)?.closest?.('[data-preorder-open]');
-    if (!trigger || !document.body.contains(dialog)) return;
-    e.preventDefault();
-    open();
-  });
+  for (const trigger of document.querySelectorAll<HTMLElement>('[data-preorder-open]')) {
+    trigger.addEventListener(
+      'click',
+      (e) => {
+        // Always take over when the dialog exists; fall back to navigation if open fails.
+        e.preventDefault();
+        e.stopPropagation();
+        open();
+      },
+      true,
+    );
+  }
 
   for (const btn of dialog.querySelectorAll('[data-preorder-close]')) {
     btn.addEventListener('click', () => close());
   }
 
   dialog.addEventListener('click', (e) => {
+    if (ignoreBackdrop) return;
     if (e.target === dialog) close();
   });
 
@@ -158,8 +185,20 @@ export function initPreorder() {
       if (data.reason === 'available' && data.href) {
         const panel = dialog.querySelector('[data-preorder-panel]');
         if (panel) {
-          panel.innerHTML = `<p role="status" tabindex="-1" data-preorder-success style="margin:0 0 16px;font-size:16px">Good news: it's available now.</p><a class="s-btn s-btn-p" href="${data.href}" style="width:100%;text-align:center;text-decoration:none">See the piece</a>`;
-          panel.querySelector<HTMLElement>('[data-preorder-success]')?.focus();
+          panel.replaceChildren();
+          const status = document.createElement('p');
+          status.setAttribute('role', 'status');
+          status.tabIndex = -1;
+          status.dataset.preorderSuccess = '';
+          status.style.cssText = 'margin:0 0 16px;font-size:16px';
+          status.textContent = "Good news: it's available now.";
+          const link = document.createElement('a');
+          link.className = 's-btn s-btn-p';
+          link.href = data.href;
+          link.style.cssText = 'width:100%;text-align:center;text-decoration:none';
+          link.textContent = 'See the piece';
+          panel.append(status, link);
+          status.focus();
         }
         return;
       }
@@ -187,9 +226,28 @@ export function initPreorder() {
       }
       const panel = dialog.querySelector('[data-preorder-panel]');
       if (panel && data.message) {
-        panel.innerHTML = `<div data-preorder-success tabindex="-1" role="status"><p class="s-eb" style="margin:0 0 12px">Preorder</p><p style="margin:0 0 24px;font-size:16px;line-height:1.5;overflow-wrap:anywhere">${data.message}</p><button type="button" class="s-btn s-btn-p" data-preorder-close style="width:100%">Close</button></div>`;
-        panel.querySelector<HTMLElement>('[data-preorder-success]')?.focus();
-        panel.querySelector('[data-preorder-close]')?.addEventListener('click', () => close());
+        panel.replaceChildren();
+        const wrap = document.createElement('div');
+        wrap.dataset.preorderSuccess = '';
+        wrap.tabIndex = -1;
+        wrap.setAttribute('role', 'status');
+        const eye = document.createElement('p');
+        eye.className = 's-eb';
+        eye.style.cssText = 'margin:0 0 12px';
+        eye.textContent = 'Preorder';
+        const body = document.createElement('p');
+        body.style.cssText = 'margin:0 0 24px;font-size:16px;line-height:1.5;overflow-wrap:anywhere';
+        body.textContent = data.message;
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 's-btn s-btn-p';
+        closeBtn.dataset.preorderClose = '';
+        closeBtn.style.width = '100%';
+        closeBtn.textContent = 'Close';
+        closeBtn.addEventListener('click', () => close());
+        wrap.append(eye, body, closeBtn);
+        panel.append(wrap);
+        wrap.focus();
       }
     } catch {
       showErr(form, 'form', 'Something went wrong. Try again.');
