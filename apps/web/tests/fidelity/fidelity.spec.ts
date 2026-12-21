@@ -36,6 +36,8 @@ type Step = { click?: { role: string; name: string; scope?: string }; fill?: { l
 
 async function open(page: Page, url: string, fixture: string, steps: Step[]) {
   await page.clock.setFixedTime(new Date(FIXED_NOW));
+  // Turnstile keeps blob: requests open, so networkidle never fires. The widget is already ignored visually.
+  await page.route(/challenges\.cloudflare\.com/, (route) => route.abort());
   if (fixture) await page.context().addCookies([{ name: 'nv_fixture', value: fixture, url }]);
   await page.goto(url, { waitUntil: 'networkidle' });
   for (const s of steps) {

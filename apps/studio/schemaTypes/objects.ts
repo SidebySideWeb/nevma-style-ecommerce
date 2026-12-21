@@ -57,12 +57,61 @@ export const sizeGuide = defineType({
   name: 'sizeGuide',
   title: 'Size guide',
   type: 'object',
+  description: 'Optional measurements table. Sizes must match the Shopify size names. Leave the rows empty if you only need text.',
   fields: [
     defineField({ name: 'unit', type: 'string', initialValue: 'cm' }),
-    defineField({ name: 'sizes', type: 'array', of: [defineArrayMember({ type: 'string' })], description: 'Column headings, e.g. S, M, L, XL. Must match the Shopify size option values.' }),
+    defineField({ name: 'sizes', type: 'array', of: [defineArrayMember({ type: 'string' })], description: 'Column headings, e.g. S, M, L, XL. Must match the Shopify size option values. Still used by preorder and upcoming pages.' }),
     defineField({ name: 'rows', type: 'array', of: [defineArrayMember({ type: 'object', name: 'sizeRow', fields: [
       defineField({ name: 'label', type: 'string' }), defineField({ name: 'values', type: 'array', of: [defineArrayMember({ type: 'string' })] }) ],
       preview: { select: { title: 'label' } } })] }),
+  ],
+});
+
+/** Small Portable Text for piece Size and fit / Care. No images, tables or notices. */
+export const productText = defineType({
+  name: 'productText',
+  title: 'Text',
+  type: 'array',
+  of: [
+    defineArrayMember({
+      type: 'block',
+      styles: [
+        { title: 'Paragraph', value: 'normal' },
+        { title: 'Small heading', value: 'h4' },
+      ],
+      lists: [
+        { title: 'Bullets', value: 'bullet' },
+        { title: 'Numbers', value: 'number' },
+      ],
+      marks: {
+        decorators: [
+          { title: 'Bold', value: 'strong' },
+          { title: 'Italic', value: 'em' },
+        ],
+        annotations: [
+          {
+            name: 'link',
+            type: 'object',
+            title: 'Link',
+            fields: [
+              defineField({
+                name: 'href',
+                type: 'string',
+                title: 'URL or path',
+                description: 'A path on this site (/story), https://… or mailto:…',
+                validation: (r) =>
+                  r.custom((href) => {
+                    if (!href) return 'Add a URL or path';
+                    return /^(https:\/\/|mailto:|\/)/.test(href)
+                      ? true
+                      : 'Must start with /, https:// or mailto:';
+                  }),
+              }),
+            ],
+          },
+        ],
+      },
+    }),
   ],
 });
 
@@ -115,4 +164,4 @@ export const seo = defineType({
   ],
 });
 
-export const objects = [photo, linkItem, titledText, qa, sizeGuide, prose, lineText, seo];
+export const objects = [photo, linkItem, titledText, qa, sizeGuide, productText, prose, lineText, seo];

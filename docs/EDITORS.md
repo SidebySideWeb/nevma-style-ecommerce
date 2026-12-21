@@ -193,7 +193,12 @@ A **piece** is the editorial document for one colourway. It must link to the Sho
    | Other colourways | Other piece refs (each colour = its own product) |
    | Card story | Short line for cards |
 
-3. **Details** — lead, body, facts, size guide, care.
+3. **Details** — lead, body, facts, **Size and fit · text**, size guide (optional table), **Care** (rich text).
+   - Size and fit · text: fit notes, model size, how it runs. Shown above the table.
+   - Size guide: measurements only. Leave rows empty if you only need the text. Size names must match Shopify.
+   - Care: composition + bullets for each instruction (toolbar: paragraph / small heading, bold, italic, link, bullets, numbers).
+
+     ![Well-formatted Care block: small Composition and Care headings, then one bullet per instruction](./care-formatted.png)
 4. **Photos and film** — gallery (ideally 3 slots); optional card photo and film.
 5. **Related** — “wear with” optional.
 6. Fix any Studio warning that the handle ≠ Shopify handle.
@@ -205,7 +210,7 @@ A **piece** is the editorial document for one colourway. It must link to the Sho
 
 | Change | Where |
 | --- | --- |
-| Photos, story, facts, SEO, size-guide table | Sanity piece → Publish |
+| Photos, story, facts, SEO, size-and-fit text, size-guide table, care | Sanity piece → Publish |
 | Price / stock / Headless | Shopify product (§5.2) |
 | Category chip membership | Sanity piece → Category field |
 | Drop membership (editorial list) | Sanity Drop → Pieces array **and** Shopify collection |
@@ -389,6 +394,28 @@ Studio → **Requests and customers**: contact, notify-me, newsletter, **Preorde
 | Copy not on site | Click **Publish** in Sanity; hard-refresh |
 | Order not in Studio | Expected — orders are Shopify-only |
 | Customer can’t see order on site | They must be signed in with the same customer account; order must exist in Shopify |
+
+---
+
+## Care text migration (one-off)
+
+Old piece **Care** was a single plain-text line. It is being moved into the rich **Care** field.
+
+1. Dry run (prints before/after, and any size tables that look like sentences):
+   ```
+   pnpm --filter studio exec tsx scripts/care-to-rich-text.ts
+   ```
+   Needs `SANITY_STUDIO_PROJECT_ID` and `SANITY_WRITE_TOKEN`.
+2. After review, write:
+   ```
+   pnpm --filter studio exec tsx scripts/care-to-rich-text.ts --write
+   ```
+3. Or use the Sanity migration (same transform): `pnpm --filter studio exec sanity migrations run care-to-rich-text` then `--no-dry-run`.
+4. A later prompt will drop the old `care` field from the schema once every piece has `careText`.
+
+The write turns **COMPOSITION** / **CARE** labels into small headings, then bullets. Until that write, the site still shows the old plain care as one paragraph.
+
+If a size table row is really a sentence, copy it into **Size and fit · text** and clear the table rows.
 
 ---
 

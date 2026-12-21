@@ -9,7 +9,7 @@
     "deploy": "sanity deploy",
     "validate": "sanity schema validate",
     "typecheck": "tsc --noEmit",
-    "seed": "sanity dataset import ../../seed/nevma-style-seed.tar.gz production --replace",
+    "seed": "sanity datasets import ../../seed/nevma-style-seed.tar.gz --dataset fidelity --replace",
     "check-seed": "tsx scripts/check-seed.ts",
     "link-shopify": "tsx scripts/link-shopify.ts"
   },

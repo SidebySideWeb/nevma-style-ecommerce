@@ -107,6 +107,7 @@ function projectConfig(): { projectId: string; dataset: string } | null {
       ? (import.meta.env?.PUBLIC_SANITY_PROJECT_ID as string | undefined)
       : undefined);
   const dataset =
+    serverEnv('SANITY_DATASET') ||
     serverEnv('PUBLIC_SANITY_DATASET') ||
     serverEnv('SANITY_STUDIO_DATASET') ||
     (typeof import.meta !== 'undefined'

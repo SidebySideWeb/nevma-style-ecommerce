@@ -54,7 +54,11 @@ export function setWriteClient(client: SanityClient | null | undefined): void {
 
 function projectConfig() {
   const projectId = serverEnv('PUBLIC_SANITY_PROJECT_ID') || serverEnv('SANITY_STUDIO_PROJECT_ID');
-  const dataset = serverEnv('PUBLIC_SANITY_DATASET') || serverEnv('SANITY_STUDIO_DATASET') || 'production';
+  const dataset =
+    serverEnv('SANITY_DATASET') ||
+    serverEnv('PUBLIC_SANITY_DATASET') ||
+    serverEnv('SANITY_STUDIO_DATASET') ||
+    'production';
   const token = serverEnv('SANITY_WRITE_TOKEN');
   if (!projectId || !token) throw new Error('SANITY_WRITE_TOKEN and project id are required');
   return { projectId, dataset, token };

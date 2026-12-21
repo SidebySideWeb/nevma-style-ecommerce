@@ -9,7 +9,10 @@ function projectConfig() {
   const projectId =
     serverEnv('PUBLIC_SANITY_PROJECT_ID') || serverEnv('SANITY_STUDIO_PROJECT_ID');
   const dataset =
-    serverEnv('PUBLIC_SANITY_DATASET') || serverEnv('SANITY_STUDIO_DATASET') || 'production';
+    serverEnv('SANITY_DATASET') ||
+    serverEnv('PUBLIC_SANITY_DATASET') ||
+    serverEnv('SANITY_STUDIO_DATASET') ||
+    'production';
   const token = serverEnv('SANITY_READ_TOKEN');
   if (!projectId) throw new Error('PUBLIC_SANITY_PROJECT_ID is required');
   if (!token) throw new Error('SANITY_READ_TOKEN is required for the private dataset');

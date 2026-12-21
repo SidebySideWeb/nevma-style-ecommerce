@@ -15,6 +15,7 @@ const posterSrc = isCommerceMock()
   : f.poster && hasPhotoImage(f.poster)
     ? resolvePhoto(f.poster, slots.story)?.src
     : null;
+const showPlay = Boolean(f.videoUrl || posterSrc);
 ---
 
 <section
@@ -64,7 +65,7 @@ const posterSrc = isCommerceMock()
         ) : null
       }
       {
-        f.videoUrl ? (
+        showPlay ? (
           <button
             type="button"
             aria-label={playLabel}
@@ -75,6 +76,11 @@ const posterSrc = isCommerceMock()
               ><path d="M8 5.5v13l10.5-6.5z"></path></svg
             >
           </button>
+        ) : null
+      }
+      {
+        f.caption ? (
+          <span style="position: absolute; left: 20px; bottom: 16px; font-size: 13px; color: #D2D2DA">{f.caption}</span>
         ) : null
       }
     </div>

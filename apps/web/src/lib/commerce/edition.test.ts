@@ -98,6 +98,7 @@ describe('edition states and copy', () => {
     expect(stockLine('upcoming', 0, 8)).toBe('Edition of 8');
     expect(stockLine('available', 3, null)).toBe('');
     expect(stockLine('available', 3, 10)).toBe('3 of 10 left');
+    expect(stockLine('last-piece', 1, 5)).toBe('Last piece of five');
     expect(stockLine('last-piece', 1, 13)).toBe('Last piece of 13');
     expect(stockLine('last-piece', 1, null)).toBe('Last piece');
     expect(shortLine('upcoming', 0, null)).toBe('Coming');

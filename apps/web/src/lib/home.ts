@@ -571,7 +571,7 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
         ? page.hero.titleLines
         : homeFallback.hero.titleLines,
       intro: page.hero.intro || homeFallback.hero.intro,
-      leftLabel: String(totals.left),
+      leftLabel: totals.label,
       left: totals.left,
       capacity: totals.capacity,
       showLeftStat: dropIsOpen,
@@ -766,5 +766,5 @@ export async function loadDropLeft(
     if (!pieces.some((p) => p.handle === h)) rows.push({ left: 0, editionSize: null });
   }
   const totals = dropTotals(rows);
-  return { ...totals, label: String(totals.left) };
+  return totals;
 }

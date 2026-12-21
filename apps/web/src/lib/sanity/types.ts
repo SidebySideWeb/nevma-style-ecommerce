@@ -85,3 +85,6 @@ export type ProseTable = {
 export type ProseNode = ProseBlock | ProseNotice | ProseTable;
 
 export type Prose = ProseNode[] | null | undefined;
+
+/** Piece Size and fit / Care Portable Text (productText). */
+export type ProductText = ProseBlock[] | null | undefined;

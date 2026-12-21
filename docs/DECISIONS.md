@@ -32,6 +32,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 12 Dec: CSP `media-src` must allow `https://cdn.sanity.io` (and `blob:`) so product-page films play; without it `default-src 'self'` blocks the MP4.
 - DECIDED 12 Dec (client): product “wear it with” block heading copy is **Find more** (`ui.product.wearItWith`; design/build text updated to match).
 - DECIDED 14 Dec (client): **Preorder** on upcoming product pages = reservation of interest with a size, **no payment**. Replaces notify-me on upcoming PDPs only. Stored as Sanity `preorder` docs; confirmation + “available now” emails; Studio report + Excel export. Sold-out pieces keep notify-me for the next drop.
+- DECIDED 21 Dec (prompt 21): piece **Size and fit · text** (`sizeFitText`) and **Care** (`careText`) are `productText` Portable Text. Old `care` stays hidden/read-only until a later schema drop. Read path falls back to the old string as one paragraph. Site settings have no default care/fit text, so nothing to migrate there. `.s-ptext` lives in product CSS (and the design CSS copy) so fidelity still matches a single care paragraph. Care migration writes **Composition** / **Care** as `h4` labels. Fidelity reads dataset `fidelity` (design seed); never import that seed into production. The current Sanity plan cannot create private datasets, so `fidelity` is public like `production`.
 
 
 ## Proposed in this kit

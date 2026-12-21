@@ -2,7 +2,7 @@
 
 **Editors:** see [EDITORS.md](./EDITORS.md) for the day-to-day Shopify + Sanity order of work (categories, drops, products).
 
-Studio: `apps/studio` (Sanity 6.23.0). Validated: `sanity schema validate` 0 errors / 0 warnings, `tsc` clean, `sanity build` passes. Seed: `seed/nevma-style-seed.tar.gz` (22 documents, 10 photos; the design copy word for word) — check with `pnpm --filter studio check-seed`, import with `pnpm --filter studio seed`.
+Studio: `apps/studio` (Sanity 6.23.0). Validated: `sanity schema validate` 0 errors / 0 warnings, `tsc` clean, `sanity build` passes. Seed: `seed/nevma-style-seed.tar.gz` (22 documents, 10 photos; the design copy word for word) — check with `pnpm --filter studio check-seed`, import into the `fidelity` dataset with `pnpm --filter studio seed`. Never import the seed into production.
 
 **Rule:** Sanity holds words, photos, film and links. Prices, sizes and stock always come from Shopify (docs/COMMERCE.md). Fixed interface wording (button labels, aria text, stock sentences, form labels) lives in `apps/web/src/content/ui.ts`, taken from `design/build/text.json`.
 
@@ -19,7 +19,7 @@ Studio: `apps/studio` (Sanity 6.23.0). Validated: `sanity schema validate` 0 err
 | Type | ID pattern | Fields |
 |---|---|---|
 | `drop` | `drop-style-001` | code, name, slug, opensAt, collection (weak ref to the synced collection), shopifyCollectionHandle (until synced), summary (Home teaser), intro (italic allowed), pieces (ordered **weak** refs so pieces can be deleted), definition band (word, pos, meaning, image), notes intro + notes (accordion), SEO |
-| `piece` | `piece-<handle>` | title, **product (weak ref to the synced Shopify product; warning if its handle differs)**, **handle (= Shopify handle, = URL)**, number (N°), drop, **opensAt (optional; only if later than the drop)**, category, colour, swatch, otherColours (weak), reference, cardStory, lead, body, facts, sizeGuide (unit, sizes, rows), care, editionText override, gallery (photo slots), cardPhoto, film, wearWith (photo + ≤ 2 weak piece refs), phase1State, SEO |
+| `piece` | `piece-<handle>` | title, **product (weak ref to the synced Shopify product; warning if its handle differs)**, **handle (= Shopify handle, = URL)**, number (N°), drop, **opensAt (optional; only if later than the drop)**, category, colour, swatch, otherColours (weak), reference, cardStory, lead, body, facts, **sizeFitText** (`productText`: paragraph, h4, bullets, numbers, bold, italic, link), sizeGuide (unit, sizes, rows — sizes still used by preorder/upcoming), **careText** (`productText`), care (old plain text, hidden/read-only until removed), editionText override, gallery (photo slots), cardPhoto, film, wearWith (photo + ≤ 2 weak piece refs), phase1State, SEO |
 | `category` | `category-<slug>` | name, slug, order, intro, comingText, SEO |
 | `product`, `productVariant`, `collection` | `shopifyProduct-<id>` … | **Written by Sanity Connect, read-only.** All data under `store` (title, slug = handle, status, isDeleted, priceRange, options, variants, metafields, shop.domain; variant: sku, price, option1–3, inventory.isAvailable). No stock quantities. Never created or edited by hand. |
 | `formSubmission` | `submission.<uuid>` | **Written by the site.** Notify-me, contact and newsletter requests (see COMMERCE.md §7). Staff set status and notes. |
@@ -37,7 +37,7 @@ State of a piece and every stock sentence (Shopify + drop date), drop eyebrows (
 ## GROQ (shape, in `apps/web/src/lib/sanity/queries.ts`)
 ```groq
 *[_type == "piece" && handle.current == $handle][0]{
-  title, "handle": coalesce(product->store.slug.current, handle.current), "shopify": product->store{status, isDeleted, gid}, number, colour, swatch, reference, cardStory, lead, body, facts, sizeGuide, care,
+  title, "handle": coalesce(product->store.slug.current, handle.current), "shopify": product->store{status, isDeleted, gid}, number, colour, swatch, reference, cardStory, lead, body, facts, sizeFitText, sizeGuide, careText, care,
   "editionText": coalesce(editionText, *[_id == "siteSettings"][0].pieceDefaults.editionText),
   gallery[]{..., image{asset->{_id, url, metadata{dimensions, lqip}}, hotspot, crop}},
   "opensAt": select(defined(opensAt) && opensAt > drop->opensAt => opensAt, drop->opensAt),

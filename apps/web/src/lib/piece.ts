@@ -21,7 +21,8 @@ import { nowMs } from './now';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { pieceQuery } from './sanity/queries';
 import { hasPhotoImage, pickCardPhoto, TONE_BG } from './sanity/image';
-import type { Photo } from './sanity/types';
+import type { Photo, ProductText } from './sanity/types';
+import { resolveCare } from './sanity/product-text';
 import { ui } from '../content/ui';
 import { mergePieceSizes, sizesFromConnect } from './preorder/sizes';
 
@@ -77,7 +78,8 @@ export type PiecePageData = {
   lead: string;
   body: string;
   facts: string[];
-  care: string;
+  care: ProductText;
+  sizeFit: ProductText;
   sizeGuide: {
     unit: string;
     sizes: string[];
@@ -155,6 +157,8 @@ type RawPiece = {
   body?: string;
   facts?: string[] | null;
   care?: string;
+  careText?: ProductText;
+  sizeFitText?: ProductText;
   editionText?: string;
   editionSize?: number | null;
   sizeGuide?: {
@@ -463,7 +467,8 @@ function mapPiece(
     lead: p.lead || '',
     body: p.body || '',
     facts: (p.facts || []).filter(Boolean) as string[],
-    care: p.care || '',
+    care: resolveCare(p.careText, p.care),
+    sizeFit: p.sizeFitText?.length ? p.sizeFitText : null,
     sizeGuide: p.sizeGuide?.sizes?.length
       ? {
           unit: p.sizeGuide.unit || 'cm',

@@ -1,6 +1,8 @@
 ---
 import type { PiecePageData } from '../../lib/piece';
 import { ui } from '../../content/ui';
+import { renderProductText } from '../../lib/sanity/prose';
+import { hasProductText, showSizeFitAccordion, sizeGuideHasValues } from '../../lib/sanity/product-text';
 
 interface Props {
   piece: PiecePageData;
@@ -8,6 +10,10 @@ interface Props {
 
 const { piece: p } = Astro.props;
 const contactHref = `/client-care/contact?topic=${encodeURIComponent('A piece')}&ref=${encodeURIComponent(p.reference)}`;
+const sizeFitHtml = hasProductText(p.sizeFit) ? renderProductText(p.sizeFit) : '';
+const careHtml = hasProductText(p.care) ? renderProductText(p.care) : '';
+const showSizeTable = sizeGuideHasValues(p.sizeGuide);
+const showSizeFit = showSizeFitAccordion(p.sizeFit, p.sizeGuide);
 ---
 
 <section aria-labelledby="info-title" style="border-bottom: 1px solid #CFC7B8" data-block="about-this-piece">
@@ -34,62 +40,71 @@ const contactHref = `/client-care/contact?topic=${encodeURIComponent('A piece')}
       </p>
     </div>
     <div>
-      <details class="s-acc" open style="border-top: 1px solid #CFC7B8">
-        <summary
-          >{ui.product.sizeAndFit}{' '}
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-            ><path d="M6 9l6 6 6-6"></path></svg
-          ></summary
-        >
-        {
-          p.sizeGuide ? (
-            <div style="overflow-x: auto; margin-bottom: 22px">
-              <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 380px">
-                <thead>
-                  <tr
-                    class="s-f"
-                    style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #3E3B35"
-                  >
-                    <th scope="col" style="text-align: left; padding: 8px 0; font-weight: 500"
-                      >{p.sizeGuide.unit}</th
-                    >
-                    {
-                      p.sizeGuide.sizes.map((s) => (
-                        <th scope="col" style="text-align: left; font-weight: 500">
-                          {s}
-                        </th>
-                      ))
-                    }
-                  </tr>
-                </thead>
-                <tbody>
-                  {
-                    p.sizeGuide.rows.map((row) => (
-                      <tr style="border-top: 1px solid #CFC7B8">
-                        <th scope="row" style="text-align: left; padding: 8px 0; font-weight: 500">
-                          {row.label}
-                        </th>
-                        {row.values.map((v) => (
-                          <td>{v}</td>
-                        ))}
+      {
+        showSizeFit ? (
+          <details class="s-acc" open style="border-top: 1px solid #CFC7B8">
+            <summary
+              >{ui.product.sizeAndFit}{' '}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
+                ><path d="M6 9l6 6 6-6"></path></svg
+              ></summary
+            >
+            {sizeFitHtml ? <div class="s-ptext" set:html={sizeFitHtml} /> : null}
+            {
+              showSizeTable && p.sizeGuide ? (
+                <div style="overflow-x: auto; margin-bottom: 22px">
+                  <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 380px">
+                    <thead>
+                      <tr
+                        class="s-f"
+                        style="font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: #3E3B35"
+                      >
+                        <th scope="col" style="text-align: left; padding: 8px 0; font-weight: 500"
+                          >{p.sizeGuide.unit}</th
+                        >
+                        {
+                          p.sizeGuide.sizes.map((s) => (
+                            <th scope="col" style="text-align: left; font-weight: 500">
+                              {s}
+                            </th>
+                          ))
+                        }
                       </tr>
-                    ))
-                  }
-                </tbody>
-              </table>
-            </div>
-          ) : null
-        }
-      </details>
-      <details class="s-acc" style="border-top: 1px solid #CFC7B8">
-        <summary
-          >{ui.product.care}{' '}
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-            ><path d="M6 9l6 6 6-6"></path></svg
-          ></summary
-        >
-        <p style="margin: 0 0 22px; font-size: 15px; color: #3E3B35">{p.care}</p>
-      </details>
+                    </thead>
+                    <tbody>
+                      {
+                        p.sizeGuide.rows.map((row) => (
+                          <tr style="border-top: 1px solid #CFC7B8">
+                            <th scope="row" style="text-align: left; padding: 8px 0; font-weight: 500">
+                              {row.label}
+                            </th>
+                            {row.values.map((v) => (
+                              <td>{v}</td>
+                            ))}
+                          </tr>
+                        ))
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              ) : null
+            }
+          </details>
+        ) : null
+      }
+      {
+        careHtml ? (
+          <details class="s-acc" style="border-top: 1px solid #CFC7B8">
+            <summary
+              >{ui.product.care}{' '}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
+                ><path d="M6 9l6 6 6-6"></path></svg
+              ></summary
+            >
+            <div class="s-ptext" set:html={careHtml} />
+          </details>
+        ) : null
+      }
       <details class="s-acc" style="border-top: 1px solid #CFC7B8">
         <summary
           >{ui.product.deliveryAndReturns}{' '}

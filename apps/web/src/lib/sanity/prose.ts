@@ -21,7 +21,12 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function renderMarks(text: string, marks: string[] | undefined, markDefs: ProseMarkDef[]): string {
+function renderMarks(
+  text: string,
+  marks: string[] | undefined,
+  markDefs: ProseMarkDef[],
+  productLinks = false,
+): string {
   let html = escapeHtml(text);
   if (!marks?.length) return html;
   const defs = new Map(markDefs.map((d) => [d._key, d]));
@@ -33,17 +38,21 @@ function renderMarks(text: string, marks: string[] | undefined, markDefs: ProseM
       const def = defs.get(mark);
       if (def?._type === 'link' && def.href) {
         const href = escapeHtml(def.href);
-        html = `<a href="${href}">${html}</a>`;
+        if (productLinks && /^(https?:|mailto:)/i.test(def.href)) {
+          html = `<a href="${href}" rel="noopener" target="_blank">${html}</a>`;
+        } else {
+          html = `<a href="${href}">${html}</a>`;
+        }
       }
     }
   }
   return html;
 }
 
-function renderChildren(block: ProseBlock): string {
+function renderChildren(block: ProseBlock, productLinks = false): string {
   const defs = block.markDefs || [];
   return (block.children || [])
-    .map((child: ProseSpan) => renderMarks(child.text || '', child.marks, defs))
+    .map((child: ProseSpan) => renderMarks(child.text || '', child.marks, defs, productLinks))
     .join('');
 }
 
@@ -112,3 +121,58 @@ export function proseToHtml(body: Prose): string {
   }
   return out.join('');
 }
+
+function isListItem(node: ProseNode, kind: 'bullet' | 'number'): boolean {
+  return node._type === 'block' && (node as ProseBlock).listItem === kind;
+}
+
+function productBlockHtml(block: ProseBlock): string {
+  const inner = renderChildren(block, true);
+  if (block.style === 'h4') return `<h4>${inner}</h4>`;
+  return `<p>${inner}</p>`;
+}
+
+/** Nested-safe lists (Sanity `level`, default 1). */
+function renderProductList(body: ProseBlock[], start: number, kind: 'bullet' | 'number'): { html: string; next: number } {
+  const tag = kind === 'bullet' ? 'ul' : 'ol';
+  const items: string[] = [];
+  let i = start;
+  const base = (body[start] as ProseBlock).level || 1;
+  while (i < body.length && isListItem(body[i]!, kind)) {
+    const block = body[i] as ProseBlock;
+    const level = block.level || 1;
+    if (level < base) break;
+    if (level > base) {
+      const nested = renderProductList(body, i, kind);
+      const last = items.pop() || '<li>';
+      items.push(last.replace(/<\/li>$/, '') + nested.html + '</li>');
+      i = nested.next;
+      continue;
+    }
+    items.push(`<li>${renderChildren(block, true)}</li>`);
+    i += 1;
+  }
+  return { html: `<${tag}>${items.join('')}</${tag}>`, next: i };
+}
+
+/** Piece accordion Portable Text → h4 / p / ul / ol. Pure; empty → ''. */
+export function renderProductText(body: ProductTextLike): string {
+  if (!body?.length) return '';
+  const blocks = body.filter((n) => n && n._type === 'block') as ProseBlock[];
+  const out: string[] = [];
+  let i = 0;
+  while (i < blocks.length) {
+    const node = blocks[i]!;
+    if (node.listItem === 'bullet' || node.listItem === 'number') {
+      const list = renderProductList(blocks, i, node.listItem);
+      out.push(list.html);
+      i = list.next;
+      continue;
+    }
+    out.push(productBlockHtml(node));
+    i += 1;
+  }
+  return out.join('');
+}
+
+type ProductTextLike = Array<{ _type?: string } & Partial<ProseBlock>> | null | undefined;

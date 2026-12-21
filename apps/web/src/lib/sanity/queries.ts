@@ -133,6 +133,8 @@ export const pieceQuery = `{
       "variants": variants[]->store{gid, title, option1, option2, option3, isDeleted}
     },
     number, colour, swatch, reference, cardStory, lead, body, facts, sizeGuide, care, editionSize,
+    sizeFitText[]{_key, _type, style, listItem, level, markDefs[]{_key, _type, href}, children[]{_key, _type, text, marks}},
+    careText[]{_key, _type, style, listItem, level, markDefs[]{_key, _type, href}, children[]{_key, _type, text, marks}},
     "editionText": coalesce(editionText, *[_id == "siteSettings"][0].pieceDefaults.editionText),
     gallery[]${photoProjection},
     cardPhoto${photoProjection},

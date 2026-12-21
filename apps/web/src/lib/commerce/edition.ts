@@ -108,7 +108,7 @@ export function stockLine(state: EditionState, left: number, size: number | null
     case 'upcoming':
       return size != null ? `Edition of ${size}` : '';
     case 'last-piece':
-      return size != null ? `Last piece of ${size}` : 'Last piece';
+      return size == null ? 'Last piece' : size === 5 ? 'Last piece of five' : `Last piece of ${size}`;
     case 'sold-out':
       return 'Sold out';
     default:

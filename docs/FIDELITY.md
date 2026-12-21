@@ -8,8 +8,20 @@
 - `design/build/blocks.json` — pages, routes, block ids, heights at both widths. `text.json` — the words per block.
 - `design/screenshots/{desktop,phone}/<slug>.png` — full-page captures.
 
+## Content for the tests
+Fidelity reads Sanity dataset **`fidelity`**, not `production`. The design seed lives there. Never import `seed/nevma-style-seed.tar.gz` into production.
+
+This Sanity project cannot create private datasets (the CLI creates them as public, the same as `production`). Keep the seed on `fidelity` only.
+
+```
+pnpm --filter studio exec sanity datasets create fidelity --visibility private
+pnpm --filter studio exec sanity datasets import ../../seed/nevma-style-seed.tar.gz --dataset fidelity
+```
+
+`pnpm test:fidelity` starts the site with `SANITY_DATASET=fidelity` and `COMMERCE_MOCK=1` (Shopify fixtures). Production content is left alone. The harness blocks Cloudflare Turnstile requests so `networkidle` can settle; the widget is already `data-fidelity-ignore`.
+
 ## The tests (`apps/web/tests/fidelity`)
-For each page/state in `pages.json` and for **desktop 1440×900** and **phone 390×844** (reduced motion, en-GB, Europe/London, clock fixed at 2026-10-23T13:00:00Z, site in `COMMERCE_MOCK=1`):
+For each page/state in `pages.json` and for **desktop 1440×900** and **phone 390×844** (reduced motion, en-GB, Europe/London, clock fixed at 2026-10-23T13:00:00Z, site in `COMMERCE_MOCK=1`, Sanity dataset `fidelity`):
 1. Same `data-block` ids in the same order as the design.
 2. Each block's height within ±2 % (min 2 px).
 3. Same text, word for word.
@@ -21,14 +33,14 @@ Interaction states are reached on the site by the steps in `pages.json` (click "
 
 ## Commands
 ```
-pnpm test:fidelity                              # all pages, both widths (starts astro preview with COMMERCE_MOCK=1)
+pnpm test:fidelity                              # all pages, both widths (COMMERCE_MOCK=1, SANITY_DATASET=fidelity)
 FIDELITY_ONLY='^product' pnpm test:fidelity     # one page family
-
-**Preorder modal** (no design board): match the design system (bone ground, 6px radius, Montserrat labels, Nunito body). Capture desktop 1440 and phone 390 screenshots of the open modal for sign-off and keep them under `docs/reports/preorder-modal-{desktop,phone}.png` when regenerating.
 pnpm test:fidelity --project=phone              # one width
 pnpm test:fidelity:self                         # harness self-test (design vs design)
 ```
 Failures attach `<block>-site.png`, `-design.png` and `-diff.png` to the HTML report (`apps/web/fidelity-report`).
+
+**Preorder modal** (no design board): match the design system (bone ground, 6px radius, Montserrat labels, Nunito body). Capture desktop 1440 and phone 390 screenshots of the open modal for sign-off and keep them under `docs/reports/preorder-modal-{desktop,phone}.png` when regenerating.
 
 ## Rules
 - Never edit `design/build`, `pages.json`, tolerances or the spec to pass. If the design needs to change, ask the user; the canvas is changed first and `design/build` regenerated.
