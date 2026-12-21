@@ -22,7 +22,7 @@ import { sanityConfigured, sanityFetch } from './sanity/client';
 import { pieceQuery } from './sanity/queries';
 import { hasPhotoImage, pickCardPhoto, TONE_BG } from './sanity/image';
 import type { Photo, ProductText } from './sanity/types';
-import { resolveCare } from './sanity/product-text';
+import { resolveCare, resolveEditionText } from './sanity/product-text';
 import { ui } from '../content/ui';
 import { mergePieceSizes, sizesFromConnect } from './preorder/sizes';
 
@@ -86,7 +86,7 @@ export type PiecePageData = {
     rows: { label: string; values: string[] }[];
   } | null;
   deliveryText: string;
-  editionText: string;
+  editionText: ProductText;
   paymentText: string;
   film: {
     eyebrow: string;
@@ -159,7 +159,7 @@ type RawPiece = {
   care?: string;
   careText?: ProductText;
   sizeFitText?: ProductText;
-  editionText?: string;
+  editionText?: ProductText | string;
   editionSize?: number | null;
   sizeGuide?: {
     unit?: string;
@@ -230,7 +230,7 @@ type RawBundle = {
   piece?: RawPiece | null;
   defaults?: {
     pieceDefaults?: {
-      editionText?: string;
+      editionText?: ProductText | string;
       deliveryText?: string;
       paymentText?: string;
       buyNote?: string;
@@ -479,7 +479,7 @@ function mapPiece(
         }
       : null,
     deliveryText: defaults?.deliveryText || '',
-    editionText: p.editionText || defaults?.editionText || '',
+    editionText: resolveEditionText(p.editionText, defaults?.editionText),
     paymentText: defaults?.paymentText || '',
     film: {
       eyebrow: filmSrc?.eyebrow || 'The art of the edition',

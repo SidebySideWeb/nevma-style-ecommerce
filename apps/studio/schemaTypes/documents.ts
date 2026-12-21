@@ -135,7 +135,13 @@ export const piece = defineType({
       hidden: ({ document }) => !document?.care,
       readOnly: true,
     }),
-    defineField({ name: 'editionText', type: 'text', rows: 2, title: '"The edition" text', description: 'Leave empty to use the default from Site settings.', group: 'details' }),
+    defineField({
+      name: 'editionText',
+      type: 'productText',
+      title: '"The edition" text',
+      description: 'Leave empty to use the default from Site settings.',
+      group: 'details',
+    }),
     defineField({
       name: 'editionSize',
       type: 'number',

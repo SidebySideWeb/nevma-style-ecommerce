@@ -26,7 +26,7 @@ export const siteSettings = defineType({
     defineField({ name: 'services', type: 'array', group: 'shop', title: 'Services strip (piece pages)', of: [defineArrayMember({ type: 'object', name: 'service', fields: [
       defineField({ name: 'title', type: 'string' }), defineField({ name: 'text', type: 'string' }), defineField({ name: 'link', type: 'linkItem' })], preview: { select: { title: 'title', subtitle: 'text' } } })], validation: (r) => r.max(4) }),
     defineField({ name: 'pieceDefaults', type: 'object', group: 'shop', title: 'Piece page defaults', fields: [
-      defineField({ name: 'editionText', type: 'text', rows: 2 }), defineField({ name: 'deliveryText', type: 'text', rows: 3 }), defineField({ name: 'paymentText', type: 'text', rows: 3 }),
+      defineField({ name: 'editionText', type: 'productText', title: '"The edition" text' }), defineField({ name: 'deliveryText', type: 'text', rows: 3 }), defineField({ name: 'paymentText', type: 'text', rows: 3 }),
       defineField({ name: 'buyNote', type: 'string', title: 'Under the buy button' }), defineField({ name: 'deliveryLine', type: 'string' }),
       defineField({ name: 'keepExploring', type: 'array', of: [defineArrayMember({ type: 'object', name: 'exploreCard', fields: [defineField({ name: 'label', type: 'string' }), defineField({ name: 'href', type: 'string' }), defineField({ name: 'photo', type: 'photo' })], preview: { select: { title: 'label', media: 'photo.image' } } })], validation: (r) => r.max(3) }),
       defineField({

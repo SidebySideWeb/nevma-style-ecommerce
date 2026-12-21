@@ -67,7 +67,7 @@ export const sizeGuide = defineType({
   ],
 });
 
-/** Small Portable Text for piece Size and fit / Care. No images, tables or notices. */
+/** Small Portable Text for piece Size and fit / Care / The edition. No images, tables or notices. */
 export const productText = defineType({
   name: 'productText',
   title: 'Text',

@@ -3,6 +3,7 @@ import { renderProductText } from './prose';
 import {
   hasProductText,
   resolveCare,
+  resolveEditionText,
   showSizeFitAccordion,
   sizeGuideHasValues,
 } from './product-text';
@@ -10,6 +11,7 @@ import {
   careStringToBlocks,
   sizeTableLooksLikeText,
 } from '../../../../studio/migrations/care-to-rich-text/transform';
+import { editionStringToBlocks } from '../../../../studio/migrations/edition-to-rich-text/transform';
 
 const SCREENSHOT =
   'COMPOSITION (hoodies) 70% Cotton, 30% Polyester CARE * Machine wash at 30°C on a gentle cycle. * Wash inside out with similar colors. * Do not bleach. * Do not tumble dry. * Lay flat to dry. * Iron at low temperature. * Do not iron directly on print.';
@@ -106,11 +108,45 @@ describe('care fallback and accordion visibility', () => {
     expect(renderProductText(rich)).toBe('<p>Rich</p>');
   });
 
+  it('wraps a leftover edition string and prefers the piece override', () => {
+    expect(renderProductText(resolveEditionText('Five pieces exist.', 'Default'))).toBe(
+      '<p>Five pieces exist.</p>',
+    );
+    expect(renderProductText(resolveEditionText(null, 'Default edition copy.'))).toBe(
+      '<p>Default edition copy.</p>',
+    );
+    const rich = resolveEditionText(
+      [
+        {
+          _type: 'block',
+          style: 'normal',
+          markDefs: [],
+          children: [{ _type: 'span', text: 'Rich edition', marks: [] }],
+        },
+      ],
+      'Old',
+    );
+    expect(renderProductText(rich)).toBe('<p>Rich edition</p>');
+  });
+
   it('hides size-and-fit when text and table are empty', () => {
     expect(showSizeFitAccordion(null, { rows: [] })).toBe(false);
     expect(sizeGuideHasValues({ rows: [{ label: '', values: [''] }] })).toBe(false);
     expect(sizeGuideHasValues({ rows: [{ label: 'Chest', values: ['52'] }] })).toBe(true);
     expect(hasProductText(null)).toBe(false);
+  });
+});
+
+describe('editionStringToBlocks', () => {
+  it('turns each leftover edition line into a paragraph', () => {
+    const blocks = editionStringToBlocks(
+      'Individually numbered. Strictly limited.\nEach piece is part of an exclusive release, designed to be collected, worn and remembered.',
+    );
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]?.children[0]?.text).toBe('Individually numbered. Strictly limited.');
+    expect(blocks[1]?.children[0]?.text).toBe(
+      'Each piece is part of an exclusive release, designed to be collected, worn and remembered.',
+    );
   });
 });
 

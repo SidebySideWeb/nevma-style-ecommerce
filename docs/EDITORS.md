@@ -193,10 +193,11 @@ A **piece** is the editorial document for one colourway. It must link to the Sho
    | Other colourways | Other piece refs (each colour = its own product) |
    | Card story | Short line for cards |
 
-3. **Details** — lead, body, facts, **Size and fit · text**, size guide (optional table), **Care** (rich text).
+3. **Details** — lead, body, facts, **Size and fit · text**, size guide (optional table), **Care** (rich text), **"The edition" text** (rich text).
    - Size and fit · text: fit notes, model size, how it runs. Shown above the table.
    - Size guide: measurements only. Leave rows empty if you only need the text. Size names must match Shopify.
    - Care: composition + bullets for each instruction (toolbar: paragraph / small heading, bold, italic, link, bullets, numbers).
+   - The edition: same toolbar. Leave empty to use the default in **Site settings → Piece page defaults**.
 
      ![Well-formatted Care block: small Composition and Care headings, then one bullet per instruction](./care-formatted.png)
 4. **Photos and film** — gallery (ideally 3 slots); optional card photo and film.
@@ -416,6 +417,17 @@ Old piece **Care** was a single plain-text line. It is being moved into the rich
 The write turns **COMPOSITION** / **CARE** labels into small headings, then bullets. Until that write, the site still shows the old plain care as one paragraph.
 
 If a size table row is really a sentence, copy it into **Size and fit · text** and clear the table rows.
+
+## Edition text migration (one-off)
+
+Old **The edition** text was a plain string. Convert leftovers:
+
+```
+pnpm --filter studio exec tsx scripts/edition-to-rich-text.ts
+pnpm --filter studio exec tsx scripts/edition-to-rich-text.ts --write
+```
+
+Until that write, the site still shows the old plain string as one paragraph.
 
 ---
 

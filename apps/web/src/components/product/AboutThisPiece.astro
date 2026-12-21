@@ -12,6 +12,7 @@ const { piece: p } = Astro.props;
 const contactHref = `/client-care/contact?topic=${encodeURIComponent('A piece')}&ref=${encodeURIComponent(p.reference)}`;
 const sizeFitHtml = hasProductText(p.sizeFit) ? renderProductText(p.sizeFit) : '';
 const careHtml = hasProductText(p.care) ? renderProductText(p.care) : '';
+const editionHtml = hasProductText(p.editionText) ? renderProductText(p.editionText) : '';
 const showSizeTable = sizeGuideHasValues(p.sizeGuide);
 const showSizeFit = showSizeFitAccordion(p.sizeFit, p.sizeGuide);
 ---
@@ -124,7 +125,7 @@ const showSizeFit = showSizeFitAccordion(p.sizeFit, p.sizeGuide);
             ><path d="M6 9l6 6 6-6"></path></svg
           ></summary
         >
-        <p style="margin: 0 0 22px; font-size: 15px; color: #3E3B35">{p.editionText}</p>
+        {editionHtml ? <div class="s-ptext" set:html={editionHtml} /> : null}
       </details>
       <details class="s-acc" style="border-block: 1px solid #CFC7B8">
         <summary

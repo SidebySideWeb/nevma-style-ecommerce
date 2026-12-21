@@ -25,6 +25,23 @@ export function resolveCare(careText: ProductText, care: string | undefined | nu
   return plain ? productTextToParagraph(plain) : null;
 }
 
+/** Portable Text, or a leftover plain string wrapped as one paragraph. */
+export function resolveProductText(value: ProductText | string | null | undefined): ProductText {
+  if (typeof value === 'string') {
+    const plain = value.trim();
+    return plain ? productTextToParagraph(plain) : null;
+  }
+  return hasProductText(value) ? value : null;
+}
+
+/** Piece override first, then the Site settings default. */
+export function resolveEditionText(
+  piece: ProductText | string | null | undefined,
+  fallback: ProductText | string | null | undefined,
+): ProductText {
+  return resolveProductText(piece) ?? resolveProductText(fallback);
+}
+
 export function sizeGuideHasValues(
   guide: { rows?: { label?: string; values?: string[] }[] } | null | undefined,
 ): boolean {
