@@ -1,8 +1,16 @@
 import { createCommerceProvider } from './commerce/provider';
-import { describeEdition, mergeEditionSize, sizeSummary } from './commerce/edition';
-import { formatDayMonth, listPriceLabel } from './commerce/format';
+import { describeEdition, mergeEditionSize } from './commerce/edition';
+import { listPriceLabel } from './commerce/format';
 import type { PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
+import {
+  getDisplayFlags,
+  HIDDEN_DISPLAY,
+  priceRevealedCopy,
+  releaseLabel,
+  type DisplayFlags,
+} from './display';
+import { sizeSummaryFor } from './size-row';
 import { nowMs } from './now';
 import { isCommerceMock } from './server/env';
 import { sanityConfigured, sanityFetch } from './sanity/client';
@@ -30,6 +38,7 @@ export type CategoryPieceCard = {
   priceLabel: string;
   edition: ReturnType<typeof describeEdition>;
   sizeSummary: string;
+  numberDrop: string;
   photo: Photo | null;
   toneBg: string;
   objectPosition: string;
@@ -80,6 +89,18 @@ type RawPiece = {
   /** Effective open date from GROQ. */
   opensAt?: string;
   drop?: { code?: string; name?: string; slug?: string; opensAt?: string } | null;
+  connectSizes?: {
+    options?: { name?: string; values?: string[] }[] | null;
+    variants?: {
+      gid?: string;
+      title?: string;
+      option1?: string;
+      option2?: string;
+      option3?: string;
+      isDeleted?: boolean;
+    }[] | null;
+  } | null;
+  sizeGuide?: { sizes?: string[] | null } | null;
 };
 
 type RawCategory = {
@@ -133,6 +154,7 @@ function toCard(
   p: RawPiece,
   commerce: Map<string, PieceCommerce>,
   now: number,
+  flags: DisplayFlags,
 ): CategoryPieceCard | null {
   if (!p.handle || !p.title) return null;
   const handle = p.handle;
@@ -153,11 +175,11 @@ function toCard(
     ...base,
     editionSize: mergeEditionSize(p.editionSize, base.editionSize),
   };
-  const edition = describeEdition(c, opensAt, now);
+  const edition = describeEdition(c, opensAt, now, flags.showEditionNumbers);
   const photo = withLocalSrc(handle, pickCardPhoto(p.cardPhoto, p.gallery0));
   const priceLabel = listPriceLabel(c.price, {
     upcoming: edition.state === 'upcoming',
-    revealed: ui.product.priceRevealed,
+    revealed: priceRevealedCopy(flags),
   });
   return {
     title,
@@ -165,10 +187,22 @@ function toCard(
     href: `/pieces/${handle}`,
     numberPad: pad2(number),
     dropCode: code,
+    numberDrop: flags.showEditionNumbers ? ui.category.numberDrop(pad2(number), code) : code,
     cardStory: p.cardStory || '',
     priceLabel,
     edition,
-    sizeSummary: sizeSummary(c.variants, { includeGone: false }),
+    sizeSummary: sizeSummaryFor(
+      {
+        handle,
+        state: edition.state,
+        variants: c.variants,
+        connectOptions: p.connectSizes?.options,
+        connectVariants: p.connectSizes?.variants,
+        guideSizes: p.sizeGuide?.sizes,
+        showEditionNumbers: flags.showEditionNumbers,
+      },
+      false,
+    ),
     photo,
     toneBg: toneBg(photo),
     objectPosition: photo?.position || 'center',
@@ -189,12 +223,13 @@ function mapCategory(
   commerce: Map<string, PieceCommerce>,
   now: number,
   pieceCounts: Map<string, number>,
+  flags: DisplayFlags = HIDDEN_DISPLAY,
 ): CategoryPageData | null {
   const cat = raw.category;
   if (!cat?.name || !cat.slug) return null;
 
   const cards = (raw.pieces || [])
-    .map((p) => toCard(p, commerce, now))
+    .map((p) => toCard(p, commerce, now, flags))
     .filter((c): c is CategoryPieceCard => !!c);
 
   const live = cards
@@ -214,7 +249,7 @@ function mapCategory(
     const u = upcoming[0];
     const rawPiece = (raw.pieces || []).find((p) => p.handle === u.handle);
     const opensAt = rawPiece?.opensAt || rawPiece?.drop?.opensAt;
-    const day = opensAt ? formatDayMonth(opensAt) : '';
+    const day = releaseLabel(opensAt, flags, now, 'dayMonth');
     coming = {
       title: u.title,
       handle: u.handle,
@@ -222,9 +257,11 @@ function mapCategory(
       eyebrow: ui.category.comingIn(cat.name, u.dropCode, day),
       text: cat.comingText || u.cardStory,
       meterLine:
-        u.edition.size != null
-          ? ui.category.priceRevealedLine(u.edition.size)
-          : ui.product.priceRevealed,
+        flags.showEditionNumbers && u.edition.size != null
+          ? flags.showDropDates
+            ? ui.category.priceRevealedLine(u.edition.size)
+            : `${ui.stock.editionOf(u.edition.size)} · ${ui.display.priceRevealedSoon}`
+          : priceRevealedCopy(flags),
       edition: u.edition,
       photoLabel: ui.category.photoVeiled(u.title),
       notifyLabel: ui.category.notifyMe,
@@ -241,8 +278,8 @@ function mapCategory(
     const rawPiece = (raw.pieces || []).find((p) => p.handle === upcoming[0]!.handle);
     const opensAt = rawPiece?.opensAt || rawPiece?.drop?.opensAt || null;
     const code = upcoming[0]?.dropCode || '';
-    const day = opensAt ? formatDayMonth(opensAt) : '';
-    return ui.category.arrives(day, code);
+    const day = releaseLabel(opensAt, flags, now, 'dayMonth');
+    return day ? ui.category.arrives(day, code) : ui.category.arrivesSoon(code);
   })();
 
   const chips: CategoryChip[] = (raw.categories || [])
@@ -297,9 +334,10 @@ export async function loadCategory(
   const now = nowMs();
   if (!sanityConfigured()) return null;
   try {
-    const [raw, pieceCounts] = await Promise.all([
+    const [raw, pieceCounts, flags] = await Promise.all([
       sanityFetch<RawCategory>(categoryQuery, { slug }),
       categoryPieceCounts(),
+      getDisplayFlags(),
     ]);
     if (!raw.category) return null;
     const handles = (raw.pieces || []).map((p) => p.handle).filter(Boolean) as string[];
@@ -307,7 +345,7 @@ export async function loadCategory(
       fixtureFlags: fixtureFlagsFromCookie(cookieHeader),
     });
     const pieces = await provider.getPieces(handles);
-    return mapCategory(raw, commerceMap(pieces), now, pieceCounts);
+    return mapCategory(raw, commerceMap(pieces), now, pieceCounts, flags);
   } catch {
     return null;
   }

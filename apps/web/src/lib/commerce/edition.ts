@@ -99,11 +99,35 @@ export function meter(
   return { filled: Math.min(left, size), total: size, dashed: false };
 }
 
-export function cardTag(state: EditionState, left: number, size: number | null): string {
-  return shortLine(state, left, size);
+export function cardTag(
+  state: EditionState,
+  left: number,
+  size: number | null,
+  showNumbers = true,
+): string {
+  return shortLine(state, left, size, showNumbers);
 }
 
-export function stockLine(state: EditionState, left: number, size: number | null): string {
+function stateOnlyLine(state: EditionState): string {
+  switch (state) {
+    case 'upcoming':
+      return 'Coming';
+    case 'last-piece':
+      return 'Last one';
+    case 'sold-out':
+      return 'Sold out';
+    default:
+      return 'Available';
+  }
+}
+
+export function stockLine(
+  state: EditionState,
+  left: number,
+  size: number | null,
+  showNumbers = true,
+): string {
+  if (!showNumbers) return stateOnlyLine(state);
   switch (state) {
     case 'upcoming':
       return size != null ? `Edition of ${size}` : '';
@@ -116,12 +140,23 @@ export function stockLine(state: EditionState, left: number, size: number | null
   }
 }
 
-export function dropStockLine(state: EditionState, left: number, size: number | null): string {
-  if (state === 'sold-out') return 'Sold out · in the archive';
-  return stockLine(state, left, size);
+export function dropStockLine(
+  state: EditionState,
+  left: number,
+  size: number | null,
+  showNumbers = true,
+): string {
+  if (state === 'sold-out') return showNumbers ? 'Sold out · in the archive' : 'Sold out';
+  return stockLine(state, left, size, showNumbers);
 }
 
-export function shortLine(state: EditionState, left: number, size: number | null): string {
+export function shortLine(
+  state: EditionState,
+  left: number,
+  size: number | null,
+  showNumbers = true,
+): string {
+  if (!showNumbers) return stateOnlyLine(state);
   switch (state) {
     case 'upcoming':
       return size != null ? `Edition of ${size} · coming` : 'Coming';
@@ -134,29 +169,46 @@ export function shortLine(state: EditionState, left: number, size: number | null
   }
 }
 
-export function meterLine(state: EditionState, left: number, size: number | null): string {
+export function meterLine(
+  state: EditionState,
+  left: number,
+  size: number | null,
+  showNumbers = true,
+): string {
+  if (!showNumbers) return stateOnlyLine(state);
   if (state === 'sold-out') {
     return size != null ? `All ${size} have found a home` : 'This piece has found a home';
   }
-  return stockLine(state, left, size);
+  return stockLine(state, left, size, true);
 }
 
-export function soldOutDetail(size: number | null = null): string {
+export function soldOutDetail(size: number | null = null, showNumbers = true): string {
+  if (!showNumbers) return 'Sold out. This piece will not be made again.';
   return size != null
     ? `All ${size} have found a home. This piece will not be made again.`
     : 'This piece has found a home. It will not be made again.';
 }
 
-export function sizeChipAria(size: string, quantityAvailable: number): string {
+export function sizeChipAria(
+  size: string,
+  quantityAvailable: number,
+  showNumbers = true,
+): string {
   if (quantityAvailable <= 0) return `${size}, sold out`;
   if (quantityAvailable === 1) return `${size}, last one`;
+  if (!showNumbers) return size;
   return `${size}, ${quantityAvailable} left`;
 }
 
-export function sizeNote(chosen: string | null | undefined, quantityAvailable?: number): string {
+export function sizeNote(
+  chosen: string | null | undefined,
+  quantityAvailable?: number,
+  showNumbers = true,
+): string {
   if (!chosen) return 'Crossed-out sizes are sold out.';
   const qty = quantityAvailable ?? 0;
   if (qty === 1) return `${chosen} · the last one in this size`;
+  if (!showNumbers) return chosen;
   return `${chosen} · ${qty} left in this size`;
 }
 
@@ -209,21 +261,23 @@ export function describeEdition(
   piece: PieceCommerce,
   opensAt?: string | null,
   now?: number | Date,
+  showNumbers = true,
 ) {
   const size = editionSizeOf(piece);
   const left = leftCount(piece.variants);
   const state = editionStateFromPiece(piece, opensAt, now);
+  const showMeter = showNumbers && size != null && size > 0 && size <= 20;
   return {
     state,
     left,
     size,
-    showMeter: size != null && size > 0 && size <= 20,
-    meter: meter(state, left, size),
-    cardTag: cardTag(state, left, size),
-    stockLine: stockLine(state, left, size),
-    dropStockLine: dropStockLine(state, left, size),
-    shortLine: shortLine(state, left, size),
-    meterLine: meterLine(state, left, size),
-    soldOutDetail: soldOutDetail(size),
+    showMeter,
+    meter: showMeter ? meter(state, left, size) : { filled: 0, total: 0, dashed: false },
+    cardTag: cardTag(state, left, size, showNumbers),
+    stockLine: stockLine(state, left, size, showNumbers),
+    dropStockLine: dropStockLine(state, left, size, showNumbers),
+    shortLine: shortLine(state, left, size, showNumbers),
+    meterLine: meterLine(state, left, size, showNumbers),
+    soldOutDetail: soldOutDetail(size, showNumbers),
   };
 }

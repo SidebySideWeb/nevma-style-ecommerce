@@ -64,7 +64,7 @@ export function renderDropOpen(dropCode: string, dropName: string, url: string):
   };
 }
 
-export function renderPieceNotifyConfirm(title: string, dayAtTime: string): RenderedEmail {
+export function renderPieceNotifyConfirm(title: string, dayAtTime?: string): RenderedEmail {
   const subject = emailCopy.pieceNotifyConfirm.subject(title);
   const text = emailCopy.pieceNotifyConfirm.text(title, dayAtTime);
   return {

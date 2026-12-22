@@ -97,7 +97,7 @@ const jsonLd = productJsonLd({
       preorderSuccess={preorderSuccess}
     />
     <AboutThisPiece piece={piece} />
-    <FilmBlock film={piece.film} />
+    {piece.showFilm ? <FilmBlock film={piece.film} /> : null}
     {piece.wearWith ? <WearItWith wearWith={piece.wearWith} /> : null}
     {piece.keepExploring.length ? <KeepExploring items={piece.keepExploring} /> : null}
     {piece.services.length ? <OurServices services={piece.services} /> : null}
@@ -108,5 +108,7 @@ const jsonLd = productJsonLd({
 
 <script>
   import '../../scripts/piece.ts';
-  import '../../scripts/countdown.ts';
+  if (document.querySelector('[data-opens-at]')) {
+    void import('../../scripts/countdown.ts');
+  }
 </script>

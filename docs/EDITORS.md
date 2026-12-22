@@ -82,7 +82,7 @@ Do these steps in order. Wrong order is the usual reason pieces stay “coming�
 
 ## 4. Categories (add / edit / delete)
 
-Categories live **only in Sanity**. They power `/categories/<slug>` and the filter chips (Tees, Outerwear, …).
+Categories live **only in Sanity**. They still group pieces in Studio. The public category pages and All pieces listing are hidden (22 Dec); shoppers browse from Home and the current drop.
 
 ### Add a category
 
@@ -98,7 +98,7 @@ Categories live **only in Sanity**. They power `/categories/<slug>` and the filt
    | Coming text | Optional | When the category has no live piece yet |
 
 3. **Publish**.
-4. Check [nevma-style.vercel.app/categories/silk](https://nevma-style.vercel.app/categories/silk) (use your slug).
+4. Confirm the category is assigned on the piece. Public `/categories/<slug>` URLs redirect to Home.
 
 ### Edit a category
 
@@ -347,10 +347,20 @@ Each colourway is an edition of five (unless you set another `edition_size`). At
 | Home | `/` |
 | Story | `/story` |
 | Shop pages | All pieces intro, bag, account, wishlist, 404 |
-| Site settings | Announcement, nav, footer, defaults |
+| Site settings | Announcement, nav, footer, defaults, **Display** switches |
 | Client care + policy pages | `/client-care/*`, `/legal/*` |
 
 Publish after edits. No product prices in these fields.
+
+### Display switches (Site settings → Display)
+
+All three start **off**. Turn one on and Publish to show that item again. Nothing is deleted when a switch is off.
+
+| Switch | Off (default) | On |
+| --- | --- | --- |
+| Show drop / release dates and countdowns | No dates, no countdown; upcoming copy is “Coming soon” / “Released soon” | Dates and countdowns as before |
+| Show edition numbers (N°) and edition counts | No N° tags, no “Edition of 5” / “x left”, no edition meters | Numbers, counts and meters as before |
+| Show “The art of the edition” film on product pages | Film section is omitted | Film as before |
 
 ### Photos
 

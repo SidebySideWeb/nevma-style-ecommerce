@@ -12,15 +12,15 @@ Every designed page and state, its route, the design file it must match and its 
 | `/drops/style-001` | `drop.html` | Drop | Drop · STYLE 001 |
 | `/pieces/definition-tee-white` | `product.html`, `product~size.html`, `product~added.html`, `product~saved.html`, `product-last.html`, `product-sold.html`, `product-sold~notified.html` | Product | Product · available; Product · size L chosen; Product · added, bag drawer open; Product · saved to wishlist; Product · last piece; Product · sold out; Product · sold out, notify sent |
 | `/pieces/suede-cap-sand` | `product-upcoming.html` | Product | Product · upcoming |
-| `/pieces` | `pieces.html` | Archive | All pieces · index |
-| `/pieces?view=gallery` | `pieces~gallery.html` | Archive | All pieces · gallery view |
-| `/pieces?filter=available` | `pieces~available.html` | Archive | All pieces · filter available |
-| `/pieces?filter=coming` | `pieces~coming.html` | Archive | All pieces · filter coming |
-| `/pieces?filter=sold-out` | `pieces~sold.html` | Archive | All pieces · filter sold out |
-| `/categories/tees` | `category.html` | Category | Category · Tees |
-| `/categories/outerwear` | `category-outerwear.html` | Category | Category · Outerwear |
-| `/categories/headwear` | `category-headwear.html` | Category | Category · Headwear |
-| `/categories/silk` | `category-silk.html` | Category | Category · Silk |
+| `/pieces` | — | — | Hidden 22 Dec: 308 to `/`. Piece pages stay at `/pieces/<handle>`. |
+| `/pieces?view=gallery` | — | — | Hidden 22 Dec with the All pieces listing |
+| `/pieces?filter=available` | — | — | Hidden 22 Dec with the All pieces listing |
+| `/pieces?filter=coming` | — | — | Hidden 22 Dec with the All pieces listing |
+| `/pieces?filter=sold-out` | — | — | Hidden 22 Dec with the All pieces listing |
+| `/categories/tees` | — | — | Hidden 22 Dec: 308 to `/` |
+| `/categories/outerwear` | — | — | Hidden 22 Dec: 308 to `/` |
+| `/categories/headwear` | — | — | Hidden 22 Dec: 308 to `/` |
+| `/categories/silk` | — | — | Hidden 22 Dec: 308 to `/` |
 | `/bag` | `bag.html`, `bag-sold.html`, `bag-empty.html` | Bag | Bag; Bag · sold while in bag; Bag · empty |
 | `(reference only)` | `checkout.html`, `thank-you.html`, `payment-incomplete.html`, `viva-handoff.html`, `sign-in~code.html`, `user-flows.html` | Checkout, Flows, Payment, SignIn | Shopify checkout (branding reference); Thank you (Shopify, branding reference); Payment not completed (reference); Viva handoff (reference); Sign in · code step (Shopify-hosted, reference); User flows & data (documentation board) |
 | `/account/sign-in` | `sign-in.html` | SignIn | Sign in |
@@ -39,7 +39,7 @@ Every designed page and state, its route, the design file it must match and its 
 | `/legal/privacy` | `care-privacy.html` | Legal | Privacy notice |
 | `/legal/cookies` | `care-cookies.html` | Legal | Cookies |
 
-Other routes (not designed; build from existing parts, see docs/DECISIONS.md): `/drops` → redirect to the current drop · `/categories` → first category · `/account/callback`, `/account/logout` (no UI) · `404` · `/api/*`.
+Other routes (not designed; build from existing parts, see docs/DECISIONS.md): `/drops` → redirect to the current drop · `/categories` → `/` · `/account/callback`, `/account/logout` (no UI) · `404` · `/api/*`.
 
 Reference-only boards are configured in Shopify / Viva, not built in Astro: **checkout** (Shopify checkout editor: logo, colours, fonts, corner radius), **thank-you** (Shopify order status page), **payment-incomplete** (Shopify checkout error state after Viva), **viva-handoff** (Viva Smart Checkout branding), **sign-in~code** (Shopify hosted login), **user-flows** (documentation). See docs/COMMERCE.md.
 
@@ -97,12 +97,12 @@ Route `/drops/style-001` · board `Drop`
 |---|---|---|---|---|---|
 | 1 | `announcement` | 40 | 84 | (as above) | (as above) |
 | 2 | `header` | 77 | 77 | (as above) | (as above) |
-| 3 | `breadcrumb` | 46 | 46 | Route. | Home / Drops / STYLE 001 (drop) · Home / All pieces / Tees (category). |
+| 3 | `breadcrumb` | 46 | 46 | Route. | Home / Drops / STYLE 001. Category pages are hidden (22 Dec). |
 | 4 | `drop-intro` | 576 | 839 | drop (code, name, opensAt, intro) + Shopify stock. | Eyebrow "Drop · Released Friday 2 October 2026" (past) / "Drop · Opens Friday 4 December 2026, 18:00 GMT" (future). Stats: Pieces 03 · Edition 5 each · Left 04 of 15. |
-| 5 | `drop-pieces` | 2605 | 2975 | drop.pieces (order) + piece.cardStory + Shopify. | Alternating layout (odd: photo left; even: photo right) exactly as the design. Status line: "3 of 5 left" / "Last piece of five" / "Sold out · in the archive"; size sentence from per-size stock (docs/COMMERCE.md). Sold-out CTA "See it in the archive" (outline) → /pieces?filter=sold-out. |
+| 5 | `drop-pieces` | 2605 | 2975 | drop.pieces (order) + piece.cardStory + Shopify. | Alternating layout (odd: photo left; even: photo right) exactly as the design. Status line: "3 of 5 left" / "Last piece of five" / "Sold out · in the archive"; size sentence from per-size stock (docs/COMMERCE.md). Sold-out CTA "View the piece" (outline) → /pieces/<handle>. |
 | 6 | `the-definition` | 460 | 460 | drop.definition. | Static band. |
 | 7 | `drop-notes` | 542 | 627 | drop.notesIntro, drop.notes. | <details> accordion, first open, exactly as designed. |
-| 8 | `other-drops` | 219 | 349 | Previous/next drop by opensAt. | "← All drops / The archive" → /pieces. Next drop link shown only when one exists. |
+| 8 | `other-drops` | 219 | 349 | Previous/next drop by opensAt. | "← All drops / The archive" → /drops. Next drop link shown only when one exists. |
 | 9 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### Product · available — `product.html`
@@ -116,7 +116,7 @@ Route `/pieces/definition-tee-white` · board `Product`
 | 4 | `about-this-piece` | 629 | 946 | piece.lead/body/facts/reference/sizeFitText/sizeGuide/careText/editionText + siteSettings.pieceDefaults (delivery, edition, payment). | <details> accordions as designed ("Size and fit" open). "Contact client care" → /client-care/contact?topic=A%20piece&ref=<reference>. |
 | 5 | `one-number-written-by-hand` | 1052 | 591 | piece.film or siteSettings.pieceDefaults.filmDefault. | Poster + play button; plays muted with captions when a video exists. Placeholder caption while none. |
 | 6 | `wear-it-with` | 1021 | 962 | piece.wearWith (photo + up to 2 pieces) + Shopify for those pieces. | Hidden when empty. Upcoming piece card shows date + "Notify me". |
-| 7 | `keep-exploring` | 619 | 1160 | siteSettings.pieceDefaults.keepExploring. | "All pieces" link → /pieces. |
+| 7 | `keep-exploring` | 619 | 1160 | siteSettings.pieceDefaults.keepExploring. | Cards only. Listing/category hrefs are dropped (22 Dec). |
 | 8 | `our-services` | 202 | 591 | siteSettings.services. | Static strip. |
 | 9 | `footer` | 483 | 854 | (as above) | (as above) |
 
@@ -228,7 +228,7 @@ Route `/pieces/suede-cap-sand` · board `Product`
 | 9 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### All pieces · index — `pieces.html`
-Route `/pieces` · board `Archive`
+Route `/pieces` · board `Archive` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|
@@ -239,7 +239,7 @@ Route `/pieces` · board `Archive`
 | 5 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### All pieces · gallery view — `pieces~gallery.html`
-Route `/pieces?view=gallery` · board `Archive`
+Route `/pieces?view=gallery` · board `Archive` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|
@@ -250,7 +250,7 @@ Route `/pieces?view=gallery` · board `Archive`
 | 5 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### All pieces · filter available — `pieces~available.html`
-Route `/pieces?filter=available` · board `Archive`
+Route `/pieces?filter=available` · board `Archive` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|
@@ -261,7 +261,7 @@ Route `/pieces?filter=available` · board `Archive`
 | 5 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### All pieces · filter coming — `pieces~coming.html`
-Route `/pieces?filter=coming` · board `Archive`
+Route `/pieces?filter=coming` · board `Archive` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|
@@ -272,7 +272,7 @@ Route `/pieces?filter=coming` · board `Archive`
 | 5 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### All pieces · filter sold out — `pieces~sold.html`
-Route `/pieces?filter=sold-out` · board `Archive`
+Route `/pieces?filter=sold-out` · board `Archive` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|
@@ -283,7 +283,7 @@ Route `/pieces?filter=sold-out` · board `Archive`
 | 5 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### Category · Tees — `category.html`
-Route `/categories/tees` · board `Category`
+Route `/categories/tees` · board `Category` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|
@@ -297,7 +297,7 @@ Route `/categories/tees` · board `Category`
 | 8 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### Category · Outerwear — `category-outerwear.html`
-Route `/categories/outerwear` · board `Category`
+Route `/categories/outerwear` · board `Category` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|
@@ -309,7 +309,7 @@ Route `/categories/outerwear` · board `Category`
 | 6 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### Category · Headwear — `category-headwear.html`
-Route `/categories/headwear` · board `Category`
+Route `/categories/headwear` · board `Category` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|
@@ -321,7 +321,7 @@ Route `/categories/headwear` · board `Category`
 | 6 | `footer` | 483 | 854 | (as above) | (as above) |
 
 ### Category · Silk — `category-silk.html`
-Route `/categories/silk` · board `Category`
+Route `/categories/silk` · board `Category` · hidden 22 Dec (308 to `/`)
 
 | # | data-block | 1440 h | 390 h | Data | Behaviour |
 |---|---|---|---|---|---|

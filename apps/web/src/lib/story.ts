@@ -1,10 +1,12 @@
-import { formatDayMonth } from './commerce/format';
+import { getDisplayFlags, releaseLabel } from './display';
+import { isHiddenListingHref } from './chrome';
 import { nowMs } from './now';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { storyQuery } from './sanity/queries';
 import { lineTextToHtml } from './sanity/prose';
 import type { Photo, Prose } from './sanity/types';
 import { hasPhotoImage, TONE_BG, resolvePhoto, slots } from './sanity/image';
+import { ui } from '../content/ui';
 
 export type StoryChapter = {
   eyebrow: string;
@@ -130,7 +132,8 @@ export async function loadStory(): Promise<StoryPageData | null> {
   const drop = raw.chrome?.announcement?.drop;
   // Prefer next upcoming drop for closing eyebrow - storyQuery chrome uses announcement drop.
   let nextCode = 'STYLE 002';
-  let nextWhen = 'Fri 4 Dec';
+  const flags = await getDisplayFlags();
+  let nextWhen = flags.showDropDates ? 'Fri 4 Dec' : 'Coming soon';
   let currentDropHref = '/drops/style-001';
   try {
     const next = await sanityFetch<{
@@ -143,7 +146,7 @@ export async function loadStory(): Promise<StoryPageData | null> {
     );
     if (next?.opensAt) {
       nextCode = next.code || nextCode;
-      nextWhen = formatDayMonth(next.opensAt);
+      nextWhen = releaseLabel(next.opensAt, flags, nowMs(), 'dayMonth') || 'Coming soon';
     }
     const current = await sanityFetch<{ slug?: string } | null>(
       `*[_type == "drop" && opensAt <= $now] | order(opensAt desc)[0]{"slug": slug.current}`,
@@ -235,8 +238,8 @@ export async function loadStory(): Promise<StoryPageData | null> {
           {
             label: 'NEVMA Style',
             text: 'You are here. Limited objects of identity.',
-            linkLabel: 'All pieces',
-            href: '/pieces',
+            linkLabel: ui.chrome.currentDrop,
+            href: '/drops/style-001',
             external: false,
             current: true,
           },
@@ -254,6 +257,10 @@ export async function loadStory(): Promise<StoryPageData | null> {
           let href = item.link?.href || fallback?.href || '#';
           if (href && !href.startsWith('/') && !href.startsWith('http') && !href.startsWith('#')) {
             href = `/${href}`;
+          }
+          if (isHiddenListingHref(href)) {
+            href = currentDropHref;
+            linkLabel = ui.chrome.currentDrop;
           }
           return {
             label: item.label || fallback?.label || '',

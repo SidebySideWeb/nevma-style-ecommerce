@@ -104,8 +104,8 @@ function src(card: WishlistCard): string | null {
                 </button>
               ) : null}
               {card.cta === 'archive' ? (
-                <a href="/pieces" class="s-btn s-btn-o s-btn-sm">
-                  {ui.wishlist.seeInArchive}
+                <a href={card.href} class="s-btn s-btn-o s-btn-sm">
+                  {ui.drop.viewThePiece}
                 </a>
               ) : null}
               <form method="post" action="/api/wishlist" style="display: contents">

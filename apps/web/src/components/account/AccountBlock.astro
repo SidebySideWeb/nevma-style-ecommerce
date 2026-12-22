@@ -25,7 +25,7 @@ function orderDate(iso: string): string {
 }
 
 function editionNumber(n?: number): string {
-  return n != null ? `N° ${n}` : '';
+  return p.showEditionNumbers && n != null ? `N° ${n}` : '';
 }
 ---
 
@@ -199,7 +199,7 @@ function editionNumber(n?: number): string {
                           </span>
                           <span style="font-size: 14px; color: #3E3B35">
                             Size {line.size}
-                            {line.number != null ? (
+                            {p.showEditionNumbers && line.number != null ? (
                               <>
                                 {' '}
                                 · <strong style="color: #0B0B0C">{editionNumber(line.number)}</strong>

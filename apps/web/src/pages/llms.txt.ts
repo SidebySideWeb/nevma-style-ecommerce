@@ -13,7 +13,6 @@ export const GET: APIRoute = () => {
     '',
     '## Primary pages',
     `- Home: ${origin}/`,
-    `- All pieces: ${origin}/pieces`,
     `- Story: ${origin}/story`,
     `- Client care: ${origin}/client-care/shipping`,
     '',

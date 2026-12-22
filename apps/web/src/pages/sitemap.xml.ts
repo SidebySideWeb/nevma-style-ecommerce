@@ -15,7 +15,6 @@ function urlEntry(loc: string, lastmod?: string): string {
 
 const STATIC: Row[] = [
   { path: '/' },
-  { path: '/pieces' },
   { path: '/story' },
   { path: '/client-care/shipping' },
   { path: '/client-care/returns' },
@@ -34,7 +33,6 @@ export const GET: APIRoute = async () => {
       type Bundle = {
         drops?: { slug?: string; _updatedAt?: string }[];
         pieces?: { handle?: string; _updatedAt?: string }[];
-        categories?: { slug?: string; _updatedAt?: string }[];
         policies?: { slug?: string; section?: string; _updatedAt?: string }[];
       };
       const data = await sanityFetch<Bundle>(`{
@@ -43,7 +41,6 @@ export const GET: APIRoute = async () => {
           "handle": coalesce(product->store.slug.current, handle.current),
           _updatedAt
         },
-        "categories": *[_type == "category" && defined(slug.current) && !(seo.noindex == true)]{"slug": slug.current, _updatedAt},
         "policies": *[_type == "infoPage" && defined(slug.current) && !(seo.noindex == true)]{"slug": slug.current, section, _updatedAt}
       }`);
 
@@ -52,9 +49,6 @@ export const GET: APIRoute = async () => {
       }
       for (const p of data.pieces || []) {
         if (p.handle) rows.push({ path: `/pieces/${p.handle}`, lastmod: p._updatedAt });
-      }
-      for (const c of data.categories || []) {
-        if (c.slug) rows.push({ path: `/categories/${c.slug}`, lastmod: c._updatedAt });
       }
       for (const pol of data.policies || []) {
         if (!pol.slug) continue;

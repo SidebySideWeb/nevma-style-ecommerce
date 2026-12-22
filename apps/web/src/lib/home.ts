@@ -6,9 +6,17 @@ import {
   leftCount,
   mergeEditionSize,
 } from './commerce/edition';
-import { formatReleasedShort, listPriceLabel } from './commerce/format';
+import { listPriceLabel } from './commerce/format';
 import type { PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
+import {
+  getDisplayFlags,
+  HIDDEN_DISPLAY,
+  priceRevealedCopy,
+  releaseLabel,
+  visibleSiteCopy,
+  type DisplayFlags,
+} from './display';
 import { nowMs } from './now';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { homeQuery } from './sanity/queries';
@@ -82,6 +90,7 @@ export type HomePageData = {
     backgroundSrc: string;
     dropId: string;
     showCountdown: boolean;
+    comingSoon: boolean;
     teasers: HomeTeaser[];
   };
   rules: {
@@ -256,6 +265,7 @@ function buildCards(
   commerce: Map<string, PieceCommerce>,
   dropOpensAt: string | undefined,
   now: number,
+  flags: DisplayFlags = HIDDEN_DISPLAY,
 ): HomePieceCard[] {
   return rawPieces
     .filter((p) => p.handle && p.title)
@@ -276,10 +286,10 @@ function buildCards(
         ...base,
         editionSize: mergeEditionSize(p.editionSize, base.editionSize),
       };
-      const edition = describeEdition(c, pieceOpensAt, now);
+      const edition = describeEdition(c, pieceOpensAt, now, flags.showEditionNumbers);
       const price = listPriceLabel(c.price, {
         upcoming: edition.state === 'upcoming',
-        revealed: ui.product.priceRevealed,
+        revealed: priceRevealedCopy(flags),
       });
       const photo = piecePhoto(p, localPhoto(`/images/${handle}.jpg`, '', 'center', 'bone'));
       return {
@@ -375,7 +385,7 @@ export const homeFallback: HomePageData = (() => {
     },
   ];
   const map = commerceMap(Object.values(fixture));
-  const cards = buildCards(raw, map, opensAt, now);
+  const cards = buildCards(raw, map, opensAt, now, HIDDEN_DISPLAY);
   const totals = dropTotals(
     cards.map((c) => ({ left: c.edition.left, editionSize: c.edition.size })),
   );
@@ -390,7 +400,7 @@ export const homeFallback: HomePageData = (() => {
       leftLabel: totals.label,
       left: totals.left,
       capacity: totals.capacity,
-      showLeftStat: true,
+      showLeftStat: false,
       statSuffix: 'pieces left in this drop',
       primaryHref: '/drops/style-001',
       primaryLabel: ui.home.shopTheDrop,
@@ -407,7 +417,7 @@ export const homeFallback: HomePageData = (() => {
       },
     },
     pieces: {
-      eyebrow: `STYLE 001 · Definition · ${formatReleasedShort(opensAt)}`,
+      eyebrow: `STYLE 001 · Definition`,
       title: 'The pieces',
       linkLabel: ui.home.aboutThisDrop,
       linkHref: '/drops/style-001',
@@ -425,6 +435,7 @@ export const homeFallback: HomePageData = (() => {
       backgroundSrc: '/images/ribbon-cut.webp',
       dropId: 'drop.style-002',
       showCountdown: false,
+      comingSoon: false,
       teasers: [
         {
           label: 'Signal Overshirt',
@@ -456,7 +467,7 @@ export const homeFallback: HomePageData = (() => {
           text: 'Each colourway has a fixed edition size across all sizes. The counter on every piece is live.',
         },
         {
-          mark: 'N°',
+          mark: 'N',
           title: 'Numbered by hand',
           text: 'Your piece is numbered when it is packed, and the number is written into your order.',
         },
@@ -508,13 +519,18 @@ export const homeFallback: HomePageData = (() => {
   };
 })();
 
-function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number): HomePageData {
+function mapHome(
+  raw: RawHome,
+  commerce: Map<string, PieceCommerce>,
+  now: number,
+  flags: DisplayFlags = HIDDEN_DISPLAY,
+): HomePageData {
   const page = raw.page;
   if (!page?.hero?.drop?.pieces?.length) return homeFallback;
 
   const drop = page.hero.drop;
   const opensAt = drop.opensAt;
-  const cards = buildCards(drop.pieces || [], commerce, opensAt, now);
+  const cards = buildCards(drop.pieces || [], commerce, opensAt, now, flags);
   if (!cards.length) return homeFallback;
 
   const totals = dropTotals(
@@ -542,14 +558,15 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
           slug: next.slug || 'style-002',
           opensAt: next.opensAt,
           opensAtMs: nextOpen,
-          summary: next.summary || '',
+          summary: visibleSiteCopy(next.summary || '', flags),
           homeNote:
             raw.defaults?.notify?.homeNote ||
             'One email when the drop opens. No newsletter unless you ask for it.',
           backgroundSrc:
             page.next?.background?.image?.asset?.url || '/images/ribbon-cut.webp',
           dropId: next._id || `drop.${next.slug || 'style-002'}`,
-          showCountdown: Boolean(next.showCountdown),
+          showCountdown: Boolean(next.showCountdown) && flags.showDropDates,
+          comingSoon: Boolean(next.showCountdown) && !flags.showDropDates,
           teasers: (next.pieces || []).slice(0, 3).map((p, i) => ({
             label: teaserLabel(p.title || ''),
             index: String(i + 1).padStart(2, '0'),
@@ -558,7 +575,9 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
               tone: 'ink' as const,
               image: null,
             },
-            editionSize: editionSizeOf({ editionSize: p.editionSize }),
+            editionSize: flags.showEditionNumbers
+              ? editionSizeOf({ editionSize: p.editionSize })
+              : null,
           })),
         }
       : null;
@@ -570,11 +589,11 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
       titleLines: page.hero.titleLines?.length
         ? page.hero.titleLines
         : homeFallback.hero.titleLines,
-      intro: page.hero.intro || homeFallback.hero.intro,
+      intro: visibleSiteCopy(page.hero.intro || homeFallback.hero.intro, flags),
       leftLabel: totals.label,
       left: totals.left,
       capacity: totals.capacity,
-      showLeftStat: dropIsOpen,
+      showLeftStat: dropIsOpen && flags.showEditionNumbers,
       statSuffix: page.hero.statSuffix || homeFallback.hero.statSuffix,
       primaryHref: `/drops/${drop.slug || 'style-001'}`,
       primaryLabel: page.hero.primaryLabel || ui.home.shopTheDrop,
@@ -591,7 +610,10 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
       },
     },
     pieces: {
-      eyebrow: `${drop.code} · ${drop.name} · ${formatReleasedShort(opensAt!)}`,
+      eyebrow: (() => {
+        const dateBit = releaseLabel(opensAt, flags, now, 'releasedShort');
+        return dateBit ? `${drop.code} · ${drop.name} · ${dateBit}` : `${drop.code} · ${drop.name}`;
+      })(),
       title: page.pieces?.title || 'The pieces',
       linkLabel: page.pieces?.linkLabel || ui.home.aboutThisDrop,
       linkHref: `/drops/${drop.slug || 'style-001'}`,
@@ -599,13 +621,14 @@ function mapHome(raw: RawHome, commerce: Map<string, PieceCommerce>, now: number
     },
     signal,
     rules: {
-      title: page.rules?.title || homeFallback.rules.title,
+      title: visibleSiteCopy(page.rules?.title || homeFallback.rules.title, flags),
       titleMuted: page.rules?.titleMuted || homeFallback.rules.titleMuted,
       items:
         page.rules?.items?.map((it) => ({
-          mark: it.mark || '',
-          title: it.title || '',
-          text: it.text || '',
+          mark:
+            !flags.showEditionNumbers && (it.mark || '').includes('N°') ? 'N' : it.mark || '',
+          title: visibleSiteCopy(it.title || '', flags),
+          text: visibleSiteCopy(it.text || '', flags),
         })) || homeFallback.rules.items,
     },
     story: {
@@ -647,6 +670,7 @@ export async function loadHome(cookieHeader: string | null): Promise<HomePageDat
     // Still attach live fixture commerce onto the fallback structure.
     const handles = homeFallback.pieces.cards.map((c) => c.handle);
     const pieces = await provider.getPieces(handles);
+    const flags = await getDisplayFlags();
     return mapHome(
       {
         page: {
@@ -703,17 +727,18 @@ export async function loadHome(cookieHeader: string | null): Promise<HomePageDat
       },
       commerceMap(pieces),
       now,
+      flags,
     );
   }
 
   try {
-    const raw = await sanityFetch<RawHome>(homeQuery);
+    const [raw, flags] = await Promise.all([sanityFetch<RawHome>(homeQuery), getDisplayFlags()]);
     const handles = [
       ...(raw.page?.hero?.drop?.pieces || []).map((p) => p.handle).filter(Boolean),
       ...(raw.page?.next?.drop?.pieces || []).map((p) => p.handle).filter(Boolean),
     ] as string[];
     const pieces = await provider.getPieces([...new Set(handles)]);
-    return mapHome(raw, commerceMap(pieces), now);
+    return mapHome(raw, commerceMap(pieces), now, flags);
   } catch {
     return homeFallback;
   }
@@ -726,6 +751,7 @@ export async function loadPieceEdition(
   cookieHeader: string | null,
   sanityEditionSize?: number | null,
 ) {
+  const flags = await getDisplayFlags();
   const provider = createCommerceProvider({
     fixtureFlags: fixtureFlagsFromCookie(cookieHeader),
   });
@@ -741,12 +767,14 @@ export async function loadPieceEdition(
       },
       opensAt,
       nowMs(),
+      flags.showEditionNumbers,
     );
   }
   return describeEdition(
     { ...piece, editionSize: mergeEditionSize(sanityEditionSize, piece.editionSize) },
     opensAt,
     nowMs(),
+    flags.showEditionNumbers,
   );
 }
 

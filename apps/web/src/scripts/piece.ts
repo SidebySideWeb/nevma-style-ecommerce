@@ -26,6 +26,8 @@ function writeWishlist(handles: string[]) {
 function sizeNote(size: string | null, qty: number | undefined): string {
   if (!size) return 'Crossed-out sizes are sold out.';
   if (qty === 1) return `${size} · the last one in this size`;
+  const root = document.querySelector<HTMLElement>('[data-piece-root]');
+  if (root?.dataset.showNumbers !== '1') return size;
   return `${size} · ${qty} left in this size`;
 }
 

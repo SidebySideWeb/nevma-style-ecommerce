@@ -29,7 +29,7 @@ import {
   renderPreorderConfirm,
   renderPreorderStaff,
 } from '../../emails/templates';
-import { formatOpensDayAtTime } from '../commerce/format';
+import { getDisplayFlags, releaseLabel } from '../display';
 import { normalisePhone } from '../preorder/phone';
 
 export type PreorderPieceLookup = {
@@ -140,9 +140,11 @@ export async function handleNotify(
   } else if (pieceId) {
     const piece = await deps.lookupPiece(pieceId);
     if (piece?.title) {
-      const dayAtTime = piece.opensAt
-        ? formatOpensDayAtTime(piece.opensAt)
-        : 'when it opens';
+      const flags = await getDisplayFlags();
+      const dayAtTime =
+        flags.showDropDates && piece.opensAt
+          ? releaseLabel(piece.opensAt, flags, Date.now(), 'opensDayAtTime')
+          : undefined;
       const mail = renderPieceNotifyConfirm(piece.title, dayAtTime);
       await deps.sendEmail({ to: data.email, ...mail }).catch(logMailFail);
     }
@@ -250,7 +252,7 @@ export async function handlePreorder(
   const ip = clientIp(request);
   const body = await parseForm(request);
   const handleHint = (body.handle || '').trim();
-  const redirect = handleHint ? `/pieces/${handleHint}/preorder` : '/pieces';
+  const redirect = handleHint ? `/pieces/${handleHint}/preorder` : '/';
 
   const limited = await deps.rateLimit(ip, 'preorder', { limit: 5, windowMs: 60_000 });
   if (!limited.ok) return formError(request, 'rate_limited', 429, redirect);

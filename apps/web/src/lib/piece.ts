@@ -9,14 +9,18 @@ import {
 } from './commerce/edition';
 import {
   countdownParts,
-  formatComingShort,
-  formatDayMonth,
   formatOpensDayTime,
   formatSitePrice,
   formatTimeGmt,
 } from './commerce/format';
+import {
+  getDisplayFlags,
+  priceRevealedCopy,
+  releaseLabel,
+  type DisplayFlags,
+} from './display';
 import type { EditionState, PieceCommerce, PieceVariant } from './commerce/types';
-import { fixtureFlagsFromCookie } from './chrome';
+import { fixtureFlagsFromCookie, isHiddenListingHref } from './chrome';
 import { nowMs } from './now';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { pieceQuery } from './sanity/queries';
@@ -133,6 +137,9 @@ export type PiecePageData = {
     minutes: string;
     time: string;
   };
+  comingSoonHold: boolean;
+  showFilm: boolean;
+  showEditionNumbers: boolean;
   drawerNoteTemplate: string;
   dropCode: string;
   dropName: string;
@@ -278,6 +285,7 @@ function mapWearCards(
   raw: NonNullable<RawPiece['wearWith']>['pieces'],
   commerce: Map<string, PieceCommerce>,
   now: number,
+  flags: DisplayFlags,
 ): WearWithCard[] {
   return (raw || [])
     .filter((p) => p.handle && p.title)
@@ -297,7 +305,7 @@ function mapWearCards(
         editionSize: mergeEditionSize(p.editionSize, base.editionSize),
       };
       const opensAt = p.opensAt || p.drop?.opensAt;
-      const edition = describeEdition(c, opensAt, now);
+      const edition = describeEdition(c, opensAt, now, flags.showEditionNumbers);
       const upcoming = edition.state === 'upcoming';
       const photo = pickCardPhoto(p.cardPhoto, p.gallery0);
       const hasImg = hasPhotoImage(photo);
@@ -308,11 +316,13 @@ function mapWearCards(
         photo,
         toneBg: toneBg(photo),
         left: upcoming
-          ? formatDayMonth(opensAt || '')
+          ? releaseLabel(opensAt, flags, now, 'dayMonth')
           : c.price
             ? formatSitePrice(c.price.amount, c.price.currency)
             : '',
-        right: upcoming ? ui.product.notifyMe : shortLine(edition.state, edition.left, edition.size),
+        right: upcoming
+          ? ui.product.notifyMe
+          : shortLine(edition.state, edition.left, edition.size, flags.showEditionNumbers),
         placeholderLabel: hasImg ? undefined : `[Photo · ${baseName}]`,
       };
     });
@@ -323,6 +333,7 @@ function mapPiece(
   commerce: PieceCommerce,
   related: Map<string, PieceCommerce>,
   now: number,
+  flags: DisplayFlags,
 ): PiecePageData | null {
   const p = raw.piece;
   if (!p?.title || !p.handle || !p.drop?.code || !p.drop.opensAt) return null;
@@ -332,7 +343,7 @@ function mapPiece(
     ...commerce,
     editionSize: mergeEditionSize(p.editionSize, commerce.editionSize),
   };
-  const edition = describeEdition(commerceSized, opensAt, now);
+  const edition = describeEdition(commerceSized, opensAt, now, flags.showEditionNumbers);
   const upcoming = edition.state === 'upcoming';
   const soldOut = edition.state === 'sold-out';
   const defaults = raw.defaults?.pieceDefaults;
@@ -360,7 +371,7 @@ function mapPiece(
       qty,
       soldOut: !upcoming && hasLive && qty <= 0,
       lastOne: !upcoming && qty === 1,
-      aria: upcoming ? size : sizeChipAria(size, qty),
+      aria: upcoming ? size : sizeChipAria(size, qty, flags.showEditionNumbers),
     };
   });
 
@@ -380,11 +391,13 @@ function mapPiece(
         const otherSold =
           !upcoming &&
           (o.phase1State === 'sold-out' ||
-            (oc ? describeEdition(oc, undefined, now).state === 'sold-out' : false));
+            (oc
+              ? describeEdition(oc, undefined, now, flags.showEditionNumbers).state === 'sold-out'
+              : false));
         return {
           colour: o.colour!,
           swatch: o.swatch || '#D6CBB5',
-          href: otherSold ? '/pieces?filter=sold-out' : `/pieces/${o.handle}`,
+          href: `/pieces/${o.handle}`,
           current: false,
           soldOut: otherSold,
           aria: otherSold
@@ -423,8 +436,9 @@ function mapPiece(
     notifyTarget?.code || next?.code || p.drop.code,
   );
 
+  const wantCountdown = upcoming && Boolean(p.drop.showCountdown);
   const cd =
-    upcoming && Boolean(p.drop.showCountdown) ? countdownParts(opensAt, now) : null;
+    wantCountdown && flags.showDropDates ? countdownParts(opensAt, now) : null;
 
   return {
     id: p._id || `piece-${p.handle}`,
@@ -433,10 +447,10 @@ function mapPiece(
     colour: p.colour || '',
     reference: p.reference || '',
     eyebrow: upcoming
-      ? `${p.drop.code} · ${p.drop.name} · ${formatComingShort(opensAt)}`
+      ? `${p.drop.code} · ${p.drop.name} · ${releaseLabel(opensAt, flags, now, 'comingShort')}`
       : `${p.drop.code} · ${p.drop.name}`,
     priceLabel: upcoming
-      ? ui.product.priceRevealed
+      ? priceRevealedCopy(flags)
       : commerceSized.price
         ? formatSitePrice(commerceSized.price.amount, commerceSized.price.currency)
         : '',
@@ -450,14 +464,14 @@ function mapPiece(
     stockSubline: upcoming
       ? ''
       : soldOut
-        ? soldOutDetail(edition.size)
-        : edition.size != null
+        ? soldOutDetail(edition.size, flags.showEditionNumbers)
+        : flags.showEditionNumbers && edition.size != null
           ? ui.product.liveStockNumbered(edition.size)
           : ui.product.liveStock,
     gallery,
     sizes,
     colours,
-    sizeNoteDefault: sizeNote(null),
+    sizeNoteDefault: sizeNote(null, undefined, flags.showEditionNumbers),
     buyNotes: [
       defaults?.buyNote ||
         'One per customer. A bag does not hold a piece: it is yours once paid.',
@@ -493,11 +507,11 @@ function mapPiece(
     wearWith: p.wearWith?.pieces?.length
       ? {
           photo: p.wearWith.photo || null,
-          cards: mapWearCards(p.wearWith.pieces, related, now),
+          cards: mapWearCards(p.wearWith.pieces, related, now, flags),
         }
       : null,
     keepExploring: (defaults?.keepExploring || [])
-      .filter((k) => k.label && k.href)
+      .filter((k) => k.label && k.href && !isHiddenListingHref(k.href))
       .map((k) => ({
         label: k.label!,
         href: k.href!,
@@ -544,6 +558,9 @@ function mapPiece(
           time: formatTimeGmt(opensAt),
         }
       : null,
+    comingSoonHold: wantCountdown && !flags.showDropDates,
+    showFilm: flags.showEditionFilm,
+    showEditionNumbers: flags.showEditionNumbers,
     drawerNoteTemplate:
       raw.shop?.bag?.drawerNote ||
       'Pieces are not held in a bag. {leftWords} Check out now to make it yours.',
@@ -568,10 +585,13 @@ export async function loadPiece(
   if (!sanityConfigured()) return null;
 
   try {
-    const raw = await sanityFetch<RawBundle>(pieceQuery, {
-      handle,
-      now: new Date(now).toISOString(),
-    });
+    const [raw, flags] = await Promise.all([
+      sanityFetch<RawBundle>(pieceQuery, {
+        handle,
+        now: new Date(now).toISOString(),
+      }),
+      getDisplayFlags(),
+    ]);
     if (!raw.piece?.handle) return null;
 
     const relatedHandles = [
@@ -586,7 +606,7 @@ export async function loadPiece(
     const map = new Map(pieces.map((p) => [p.handle, p]));
     const commerce = map.get(handle);
     if (!commerce) return null;
-    return mapPiece(raw, commerce, map, now);
+    return mapPiece(raw, commerce, map, now, flags);
   } catch {
     return null;
   }
@@ -598,6 +618,10 @@ export function drawerNote(template: string, sizeQty: number): string {
   return template.replace('{leftWords}', leftWords);
 }
 
-export function sizeNoteFor(size: string | null, qty: number | undefined): string {
-  return sizeNote(size, qty);
+export function sizeNoteFor(
+  size: string | null,
+  qty: number | undefined,
+  showNumbers = true,
+): string {
+  return sizeNote(size, qty, showNumbers);
 }

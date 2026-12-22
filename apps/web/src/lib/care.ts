@@ -2,6 +2,7 @@ import { sanityConfigured, sanityFetch } from './sanity/client';
 import { careQuery } from './sanity/queries';
 import { proseToHtml } from './sanity/prose';
 import type { Prose } from './sanity/types';
+import { getDisplayFlags, visibleSiteCopy } from './display';
 import { ui } from '../content/ui';
 
 export type CareKind = 'prose' | 'faq' | 'contact';
@@ -111,6 +112,7 @@ export async function loadCare(opts: {
 
   const care = raw.care;
   const page = raw.page;
+  const flags = await getDisplayFlags();
 
   const nav: CareNavItem[] = [
     ...CARE_ROUTES.map((r) => ({
@@ -159,7 +161,7 @@ export async function loadCare(opts: {
       bodyHtml: '',
       faq: (care?.faq || [])
         .filter((f) => f.q && f.a)
-        .map((f) => ({ q: f.q!, a: f.a! })),
+        .map((f) => ({ q: visibleSiteCopy(f.q!, flags), a: visibleSiteCopy(f.a!, flags) })),
       contact: null,
       seo: care?.seo || {},
     };

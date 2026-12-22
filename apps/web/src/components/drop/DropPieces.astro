@@ -38,15 +38,19 @@ const { drop: d } = Astro.props;
                 />
               ) : null
             }
-            <span
-              class="s-f"
-              style={`position: absolute; left: 20px; top: 18px; font-size: 12px; letter-spacing: 0.3em; color: ${piece.numberColor}`}
-            >
-              {piece.numberLabel}
-            </span>
+            {
+              piece.numberLabel ? (
+                <span
+                  class="s-f"
+                  style={`position: absolute; left: 20px; top: 18px; font-size: 12px; letter-spacing: 0.3em; color: ${piece.numberColor}`}
+                >
+                  {piece.numberLabel}
+                </span>
+              ) : null
+            }
           </a>
           <div style="display: flex; flex-direction: column; gap: 22px; max-width: 520px">
-            <p class="s-eb">{piece.pieceIndexLabel}</p>
+            {piece.pieceIndexLabel ? <p class="s-eb">{piece.pieceIndexLabel}</p> : null}
             <h2
               class="s-name"
               style="margin: 0; font-size: clamp(18px, 1.6vw, 24px); letter-spacing: 0.22em"
@@ -60,7 +64,7 @@ const { drop: d } = Astro.props;
                 </p>
               ) : piece.upcoming ? (
                 <p class="s-price" style="margin: 0; font-size: 19px">
-                  {ui.product.priceRevealed}
+                  {piece.price || ui.display.priceRevealedSoon}
                 </p>
               ) : null
             }
@@ -73,13 +77,53 @@ const { drop: d } = Astro.props;
               style="display: flex; flex-direction: column; gap: 12px; padding-block: 18px; border-block: 1px solid #CFC7B8"
             >
               <div style="display: flex; align-items: center; gap: 14px">
-                <EditionPips
-                  filled={piece.edition.meter.filled}
-                  total={piece.edition.meter.total}
-                />
+                {
+                  piece.edition.showMeter ? (
+                    <EditionPips
+                      filled={piece.edition.meter.filled}
+                      total={piece.edition.meter.total}
+                    />
+                  ) : null
+                }
                 <strong style="font-size: 15px">{piece.edition.dropStockLine}</strong>
               </div>
-              <p style="margin: 0; font-size: 14.5px; color: #615D55">{piece.sizeSummary}</p>
+              {
+                piece.sizeRow.chips.length || piece.sizeRow.soldOutLine ? (
+                  <div style="display: flex; flex-direction: column; gap: 8px">
+                    {
+                      piece.sizeRow.label ? (
+                        <p class="s-eb" style="margin: 0">{piece.sizeRow.label}</p>
+                      ) : null
+                    }
+                    {
+                      piece.sizeRow.chips.length ? (
+                        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                          {piece.sizeRow.chips.map((chip) => (
+                            <a
+                              href={chip.href}
+                              class:list={['s-chip', { out: chip.soldOut }]}
+                              aria-label={chip.aria}
+                              style="min-width: 40px; height: 36px; padding: 0 12px; font-size: 12px"
+                            >
+                              {chip.size}
+                            </a>
+                          ))}
+                        </div>
+                      ) : null
+                    }
+                    {
+                      piece.sizeRow.comingSoon ? (
+                        <p style="margin: 0; font-size: 14.5px; color: #615D55">{piece.sizeRow.comingSoon}</p>
+                      ) : null
+                    }
+                    {
+                      piece.sizeRow.soldOutLine ? (
+                        <p style="margin: 0; font-size: 14.5px; color: #615D55">{piece.sizeRow.soldOutLine}</p>
+                      ) : null
+                    }
+                  </div>
+                ) : null
+              }
             </div>
             <div style="display: flex; gap: 12px; flex-wrap: wrap">
               <a href={piece.ctaHref} class={piece.ctaClass}>

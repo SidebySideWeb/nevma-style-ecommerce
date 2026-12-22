@@ -33,7 +33,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
 }
 ---
 
-<section aria-label={p.title} style="position: relative" data-block="piece" data-piece-root data-handle={p.handle} data-piece-id={p.id} data-price={p.priceLabel} data-drop-code={p.dropCode} data-drawer-note={p.drawerNoteTemplate}>
+<section aria-label={p.title} style="position: relative" data-block="piece" data-piece-root data-handle={p.handle} data-piece-id={p.id} data-price={p.priceLabel} data-drop-code={p.dropCode} data-drawer-note={p.drawerNoteTemplate} data-show-numbers={p.showEditionNumbers ? '1' : '0'}>
   <ul class="s-gal" aria-label={ui.product.photosOf(p.title)} style="list-style: none; margin: 0; padding: 0">
     {
       p.gallery.map((photo, i) => {
@@ -115,12 +115,16 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
             {
               p.edition.stockLine ? (
                 <div style="display: flex; align-items: center; gap: 12px">
-                  <EditionPips
-                    filled={p.edition.meter.filled}
-                    total={p.edition.meter.total}
-                    dashed={p.edition.meter.dashed}
-                    pipSize={pipSize}
-                  />
+                  {
+                    p.edition.showMeter ? (
+                      <EditionPips
+                        filled={p.edition.meter.filled}
+                        total={p.edition.meter.total}
+                        dashed={p.edition.meter.dashed}
+                        pipSize={pipSize}
+                      />
+                    ) : null
+                  }
                   <strong style="font-size: 15.5px">{p.edition.stockLine}</strong>
                 </div>
               ) : null
@@ -135,7 +139,9 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
       }
 
       {
-        p.upcoming && p.countdown ? (
+        p.upcoming && p.comingSoonHold ? (
+          <p class="s-eb" style="margin: 0; min-height: 72px; display: flex; align-items: flex-end; padding-top: 10px; border-top: 1px solid #CFC7B8">{ui.display.comingSoon}</p>
+        ) : p.upcoming && p.countdown ? (
           <div
             class="s-cd"
             role="timer"

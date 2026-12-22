@@ -7,6 +7,13 @@ import {
 import { listPriceLabel } from './commerce/format';
 import type { EditionState, PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
+import {
+  getDisplayFlags,
+  HIDDEN_DISPLAY,
+  priceRevealedCopy,
+  releaseLabel,
+  type DisplayFlags,
+} from './display';
 import { nowMs } from './now';
 import { isCommerceMock } from './server/env';
 import { sanityConfigured, sanityFetch } from './sanity/client';
@@ -54,6 +61,7 @@ export type PiecesPageData = {
   shown: number;
   shownLabel: string;
   rows: PiecesRow[];
+  showNumbers: boolean;
   seo: { title?: string; description?: string; noindex?: boolean };
 };
 
@@ -156,6 +164,7 @@ function buildRows(
   rawPieces: RawPiece[],
   commerce: Map<string, PieceCommerce>,
   now: number,
+  flags: DisplayFlags,
 ): PiecesRow[] {
   return rawPieces
     .filter((p) => p.handle && p.title)
@@ -178,15 +187,16 @@ function buildRows(
         ...base,
         editionSize: mergeEditionSize(p.editionSize, base.editionSize),
       };
-      const edition = describeEdition(c, opensAt, now);
+      const edition = describeEdition(c, opensAt, now, flags.showEditionNumbers);
       const bucket = filterBucket(edition.state);
       const upcoming = edition.state === 'upcoming';
       const priceLabel = listPriceLabel(c.price, {
         upcoming,
-        revealed: ui.product.priceRevealed,
+        revealed: priceRevealedCopy(flags),
       });
-      const dayMon = opensAt ? formatDayMon(opensAt) : '';
-      const dropLabel = upcoming && dayMon ? `${code} · ${dayMon}` : code;
+      const dayMon = flags.showDropDates && opensAt ? formatDayMon(opensAt) : '';
+      const coming = upcoming ? releaseLabel(opensAt, flags, now, 'dayMonth') : '';
+      const dropLabel = upcoming && (dayMon || coming) ? `${code} · ${dayMon || coming}` : code;
       const editionLine = edition.shortLine;
       const galleryEditionLine = upcoming
         ? `${editionLine} · ${dropLabel}`
@@ -199,8 +209,8 @@ function buildRows(
         handle,
         href: `/pieces/${handle}`,
         number,
-        numberPad,
-        numberLabel: `N° ${numberPad}`,
+        numberPad: flags.showEditionNumbers ? numberPad : '',
+        numberLabel: flags.showEditionNumbers ? `N° ${numberPad}` : '',
         filter: bucket,
         dropLabel,
         dropCode: code,
@@ -233,8 +243,9 @@ function mapPieces(
   now: number,
   filter: PiecesFilter,
   view: PiecesView,
+  flags: DisplayFlags = HIDDEN_DISPLAY,
 ): PiecesPageData {
-  const rows = buildRows(raw.pieces || [], commerce, now);
+  const rows = buildRows(raw.pieces || [], commerce, now, flags);
   const counts = {
     all: rows.length,
     available: rows.filter((r) => r.filter === 'available').length,
@@ -254,15 +265,17 @@ function mapPieces(
     intro:
       raw.shop?.allPieces?.intro ||
       'Everything NEVMA Style has made, newest first. Sold-out pieces stay here with their story, so the archive grows with every drop.',
-    eyebrow: numbered > 0
-      ? ui.pieces.stats(dropCount, counts.all, numbered)
-      : ui.pieces.statsNoNumbered(dropCount, counts.all),
+    eyebrow:
+      flags.showEditionNumbers && numbered > 0
+        ? ui.pieces.stats(dropCount, counts.all, numbered)
+        : ui.pieces.statsNoNumbered(dropCount, counts.all),
     filter,
     view,
     counts,
     shown,
     shownLabel: ui.pieces.shown(shown),
     rows,
+    showNumbers: flags.showEditionNumbers,
     seo: {
       title: raw.shop?.seo?.title || 'NEVMA Style - All pieces',
       description: raw.shop?.seo?.description,
@@ -279,13 +292,16 @@ export async function loadPieces(
   const now = nowMs();
   if (!sanityConfigured()) return null;
   try {
-    const raw = await sanityFetch<RawPieces>(piecesQuery);
+    const [raw, flags] = await Promise.all([
+      sanityFetch<RawPieces>(piecesQuery),
+      getDisplayFlags(),
+    ]);
     const handles = (raw.pieces || []).map((p) => p.handle).filter(Boolean) as string[];
     const provider = createCommerceProvider({
       fixtureFlags: fixtureFlagsFromCookie(cookieHeader),
     });
     const pieces = await provider.getPieces(handles);
-    return mapPieces(raw, commerceMap(pieces), now, filter, view);
+    return mapPieces(raw, commerceMap(pieces), now, filter, view, flags);
   } catch {
     return null;
   }

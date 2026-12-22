@@ -37,6 +37,9 @@ describe('email templates', () => {
     );
     expect(confirm.subject).toBe(emailCopy.pieceNotifyConfirm.subject('Definition Tee · Bone'));
     expect(confirm.text).toContain('Saturday 15 November at 18:00 GMT');
+    const hidden = renderPieceNotifyConfirm('Definition Tee · Bone');
+    expect(hidden.text).toContain('the moment Definition Tee · Bone opens.');
+    expect(hidden.text).not.toContain('November');
 
     const open = renderPieceOpen(
       'Definition Tee · Bone',

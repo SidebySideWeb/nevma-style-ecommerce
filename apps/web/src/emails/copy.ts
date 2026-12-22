@@ -90,11 +90,13 @@ export const emailCopy = {
   /** Piece notify-me confirmation (piece opens later than its drop, or unpublished in an open drop). */
   pieceNotifyConfirm: {
     subject: (title: string) => `You’re on the list · ${title}`,
-    text: (title: string, dayAtTime: string) =>
+    text: (title: string, dayAtTime?: string) =>
       [
         `You’re on the list.`,
         ``,
-        `We’ll email you the moment ${title} opens, ${dayAtTime}.`,
+        dayAtTime
+          ? `We’ll email you the moment ${title} opens, ${dayAtTime}.`
+          : `We’ll email you the moment ${title} opens.`,
         `No newsletter unless you asked for the letter.`,
         ``,
         `- NEVMA Style · London`,

@@ -29,7 +29,12 @@ const pieceCardProjection = `{
   ${effectiveOpensAtProjection},
   drop->{code, name, "slug": slug.current, opensAt, showCountdown},
   category->{name, "slug": slug.current},
-  "shopify": product->store{status, isDeleted, gid, "handle": slug.current}
+  "shopify": product->store{status, isDeleted, gid, "handle": slug.current},
+  "connectSizes": product->store{
+    options[]{name, values},
+    "variants": variants[]->store{gid, title, option1, option2, option3, isDeleted}
+  },
+  sizeGuide{sizes}
 }`;
 
 const chromeProjection = `{
@@ -48,10 +53,12 @@ const chromeProjection = `{
     paymentNote, copyright
   },
   clientCareEmail, studioLine, musicUrl, momentsUrl, instagramUrl,
+  display{showDropDates, showEditionNumbers, showEditionFilm},
   ${seoProjection}
 }`;
 
 const siteSettingsDefaults = `*[_id == "siteSettings"][0]{
+  display{showDropDates, showEditionNumbers, showEditionFilm},
   pieceDefaults{
     editionText, deliveryText, paymentText, buyNote, deliveryLine,
     keepExploring[]{label, href, photo${photoProjection}},

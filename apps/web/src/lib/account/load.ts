@@ -1,5 +1,6 @@
 import { createCommerceProvider } from '../commerce/provider';
-import { formatAnnounceDateTime, formatDateShort, formatOrderPrice } from '../commerce/format';
+import { formatDateShort, formatOrderPrice } from '../commerce/format';
+import { getDisplayFlags, releaseLabel, visibleSiteCopy, type DisplayFlags } from '../display';
 import type { Address, Customer, Order } from '../commerce/types';
 import { fixtureFlagsFromCookie } from '../chrome';
 import { isCommerceMock } from '../server/env';
@@ -48,6 +49,7 @@ export type AccountPageData = {
     piecesNote: string;
   } | null;
   orders: Order[];
+  showEditionNumbers: boolean;
   addresses: Address[];
   profile: {
     firstName: string;
@@ -135,9 +137,15 @@ export async function loadSignIn(mode: 'sign-in' | 'create'): Promise<SignInPage
     }
   }
   const a = raw?.shop?.account;
-  const benefits =
+  const flags = await getDisplayFlags();
+  const benefits = (
     a?.benefits?.filter((b) => b.title && b.text).map((b) => ({ title: b.title!, text: b.text! })) ||
-    BENEFITS_FALLBACK;
+    BENEFITS_FALLBACK
+  ).map((b) =>
+    !flags.showEditionNumbers && /N°/.test(`${b.title} ${b.text}`)
+      ? { title: b.title.replace(/N°/g, '').trim() || b.title, text: b.text.replace(/N°/g, '').replace(/\s+/g, ' ').trim() }
+      : b,
+  );
   return {
     mode,
     emailDefault: 'alex.morgan@example.com',
@@ -157,6 +165,21 @@ function overviewMeta(order: Order): string {
   const date = formatDateShort(order.processedAt);
   const total = order.total != null ? formatOrderPrice(order.total) : '';
   return `Placed ${date}${total ? ` · ${total}` : ''}`;
+}
+
+function hideOrderEdition(order: Order, flags: DisplayFlags): Order {
+  if (flags.showEditionNumbers) return order;
+  const keepDates = { ...flags, showDropDates: true };
+  const strip = (value?: string) => (value ? visibleSiteCopy(value, keepDates) : value);
+  const steps = (rows?: [string, string][]) =>
+    rows?.map(([label, value]) => [label, strip(value) ?? ''] as [string, string]);
+  return {
+    ...order,
+    summary: strip(order.summary),
+    status: strip(order.status) || order.status,
+    timeline: steps(order.timeline),
+    overviewTimeline: steps(order.overviewTimeline),
+  };
 }
 
 export async function loadAccount(
@@ -179,7 +202,9 @@ export async function loadAccount(
 
   // Design side-nav always reads "Wishlist (2)" (board chrome), not the live list length.
   const wishlistCount = 2;
-  const latest = customer.orders[0] || null;
+  const flagsEarly = await getDisplayFlags();
+  const orders = customer.orders.map((order) => hideOrderEdition(order, flagsEarly));
+  const latest = orders[0] || null;
   const pieces = (customer as Customer & { pieces?: { count: number; note: string } }).orders;
   void pieces;
 
@@ -189,28 +214,36 @@ export async function loadAccount(
     const fixture = await import('../../../fixtures/commerce.json', { with: { type: 'json' } });
     const c = fixture.default.customer['signed-in'];
     piecesCount = pad2(c.pieces.count);
-    piecesNote = c.pieces.note;
+    piecesNote = flagsEarly.showEditionNumbers ? c.pieces.note : '';
   } else {
     const numbered = customer.orders.flatMap((o) => o.lines || []).filter((l) => l.number != null);
     piecesCount = pad2(numbered.length);
-    piecesNote = numbered.length
-      ? numbered.map((l) => `N° ${l.number}`).join(', ')
-      : '';
+    piecesNote =
+      flagsEarly.showEditionNumbers && numbered.length
+        ? numbered.map((l) => `N° ${l.number}`).join(', ')
+        : '';
   }
 
+  const flags = await getDisplayFlags();
   const nextDropRaw = raw?.nextDrop;
+  const nextWhen = (opensAt: string) =>
+    flags.showDropDates
+      ? `${releaseLabel(opensAt, flags, Date.now(), 'announceDateTime')}. You’re on the list.`
+      : ui.account.onTheListSoon;
   const nextDrop = nextDropRaw?.opensAt
     ? {
         code: nextDropRaw.code || 'STYLE 002',
         name: nextDropRaw.name || 'Signal',
-        when: `${formatAnnounceDateTime(nextDropRaw.opensAt)}. You’re on the list.`,
+        when: nextWhen(nextDropRaw.opensAt),
         onList: true,
       }
     : isCommerceMock()
       ? {
           code: 'STYLE 002',
           name: 'Signal',
-          when: 'Fri 4 Dec, 18:00 GMT. You’re on the list.',
+          when: flags.showDropDates
+            ? 'Fri 4 Dec, 18:00 GMT. You’re on the list.'
+            : ui.account.onTheListSoon,
           onList: true,
         }
       : null;
@@ -265,7 +298,8 @@ export async function loadAccount(
             piecesNote,
           }
         : null,
-    orders: customer.orders,
+    orders,
+    showEditionNumbers: flags.showEditionNumbers,
     addresses: customer.addresses,
     profile: {
       firstName: customer.firstName,

@@ -4,7 +4,7 @@ import { describeEdition } from '../../lib/commerce/edition';
 import { createCommerceProvider } from '../../lib/commerce/provider';
 import { fixtureFlagsFromCookie } from '../../lib/chrome';
 import { nowMs } from '../../lib/now';
-import { ui } from '../../content/ui';
+import { getDisplayFlags, priceRevealedCopy } from '../../lib/display';
 
 interface Props {
   handle: string;
@@ -28,13 +28,14 @@ const piece = await provider.getPiece(handle);
 const upcoming = piece
   ? describeEdition(piece, opensAt, nowMs()).state === 'upcoming'
   : Boolean(opensAt && Date.parse(opensAt) > nowMs());
+const revealed = priceRevealedCopy(await getDisplayFlags());
 const price = piece
   ? listPriceLabel(piece.price, {
       upcoming,
-      revealed: ui.product.priceRevealed,
-      empty: fallbackPrice || ui.product.priceRevealed,
+      revealed,
+      empty: fallbackPrice || revealed,
     })
-  : fallbackPrice || ui.product.priceRevealed;
+  : fallbackPrice || revealed;
 ---
 
 <span class={className} style={style}>{price}</span>

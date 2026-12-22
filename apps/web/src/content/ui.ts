@@ -23,6 +23,8 @@ export const ui = {
     getNotified: 'Get notified',
     wishlistAria: (n: number) => `Wishlist, ${n} ${plural(n, 'piece', 'pieces')}`,
     bagAria: (n: number) => `Bag, ${n} ${plural(n, 'piece', 'pieces')}`,
+    story: 'Story',
+    currentDrop: 'Current drop',
   },
 
   /** Stock / edition sentences (COMMERCE.md §4). Dynamic forms also live in lib/commerce/edition. */
@@ -85,6 +87,8 @@ export const ui = {
     viewThePiece: 'View the piece',
     pieceOf: (n: string, total: string) => `Piece ${n} of ${total}`,
     nextDropEyebrow: (date: string) => `Next drop · ${date} →`,
+    sizesLabel: 'Sizes',
+    soldOutAgain: 'Sold out. This piece will not be made again.',
     breadcrumbLabel: 'Breadcrumb',
     definitionAria: 'The definition',
     otherDropsAria: 'Other drops',
@@ -145,6 +149,7 @@ export const ui = {
       `Live from our stock · numbered N° 1 to ${size} at packing`,
     securePayment: 'Secure payment by Viva',
     priceRevealed: 'Price revealed at the drop',
+    priceRevealedSoon: 'Price revealed soon',
     playFilm: (caption: string) => `Play the film, ${caption}`,
     ourServices: 'Our services',
     questions: 'Questions?',
@@ -176,6 +181,12 @@ export const ui = {
     continueShopping: 'Continue shopping',
     emptyCta: 'See the current drop',
     yourWishlist: 'Your wishlist',
+    emptySoon: (drop: string, nextDrop: string) =>
+      `${drop} is available. ${nextDrop} is coming soon.`,
+    emptySoonNumbers: (drop: string, left: string, nextDrop: string) =>
+      `${drop} still has ${left} numbered pieces. ${nextDrop} is coming soon.`,
+    emptySoonDates: (drop: string, nextDrop: string, nextDate: string) =>
+      `${drop} is available. ${nextDrop} opens on ${nextDate}.`,
     drawerOthers: 'Others can still buy this size.',
     drawerLast: 'This is the last one in your size.',
     lineMeta: (drop: string, size: string) =>
@@ -221,7 +232,8 @@ export const ui = {
       `${n} pieces · ${available} available`,
     arrives: (day: string, code: string) => `Arrives ${day} · ${code}`,
     comingIn: (cat: string, code: string, day: string) =>
-      `Coming in ${cat} · ${code} · ${day}`,
+      day ? `Coming in ${cat} · ${code} · ${day}` : `Coming in ${cat} · ${code}`,
+    arrivesSoon: (code: string) => `Coming soon · ${code}`,
     priceRevealedLine: (size: number) =>
       `Edition of ${size} · price revealed at the drop`,
     photoVeiled: (title: string) => `[Photo · ${title}, veiled until the drop]`,
@@ -260,6 +272,15 @@ export const ui = {
     dropAlerts: 'Drop alerts',
     moments: 'Moments',
     theLetter: 'The letter',
+    onTheListSoon: 'Coming soon. You’re on the list.',
+  },
+
+  display: {
+    releasedSoon: 'Released soon',
+    releasedSoonEyebrow: 'RELEASED SOON',
+    comingSoon: 'Coming soon',
+    comingSoonBar: 'coming soon',
+    priceRevealedSoon: 'Price revealed soon',
   },
 
   wishlist: {

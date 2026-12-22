@@ -6,8 +6,13 @@ export const siteSettings = defineType({
   name: 'siteSettings',
   title: 'Site settings',
   type: 'document',
-  groups: [{ name: 'bar', title: 'Announcement', default: true }, { name: 'nav', title: 'Navigation' }, { name: 'footer', title: 'Footer' }, { name: 'shop', title: 'Shop texts' }, { name: 'contact', title: 'Contact and links' }, { name: 'seo', title: 'SEO' }],
+  groups: [{ name: 'bar', title: 'Announcement', default: true }, { name: 'nav', title: 'Navigation' }, { name: 'footer', title: 'Footer' }, { name: 'shop', title: 'Shop texts' }, { name: 'display', title: 'Display' }, { name: 'contact', title: 'Contact and links' }, { name: 'seo', title: 'SEO' }],
   fields: [
+    defineField({ name: 'display', type: 'object', group: 'display', title: 'Display', fields: [
+      defineField({ name: 'showDropDates', type: 'boolean', title: 'Show drop / release dates and countdowns', initialValue: false }),
+      defineField({ name: 'showEditionNumbers', type: 'boolean', title: 'Show edition numbers (N°) and edition counts (Edition of 5, x left)', initialValue: false }),
+      defineField({ name: 'showEditionFilm', type: 'boolean', title: "Show 'The art of the edition' film on product pages", initialValue: false }),
+    ] }),
     defineField({ name: 'announcement', type: 'object', group: 'bar', fields: [
       defineField({ name: 'enabled', type: 'boolean', initialValue: true }),
       defineField({ name: 'drop', type: 'reference', to: [{ type: 'drop' }], description: 'Usually the next drop. The bar reads "STYLE 002 · Signal · drops Fri 4 Dec, 18:00 GMT" from it.' }),

@@ -1,5 +1,5 @@
-import { formatAnnounceDateTime } from './commerce/format';
 import { createCommerceProvider } from './commerce/provider';
+import { getDisplayFlags, releaseLabel, type DisplayFlags } from './display';
 import { nowMs } from './now';
 import { CART_COOKIE, readCookie } from './server/cart-cookie';
 import { isCommerceMock } from './server/env';
@@ -8,6 +8,16 @@ import { chromeQuery } from './sanity/queries';
 import { ui } from '../content/ui';
 
 export type NavLink = { label: string; href: string; external?: boolean };
+
+/** Listing URLs hidden from the public site. Piece pages stay at `/pieces/<handle>`. */
+export function isHiddenListingHref(href: string): boolean {
+  const path = (href.split('?')[0] || '').replace(/\/$/, '') || '/';
+  return path === '/pieces' || path === '/categories' || path.startsWith('/categories/');
+}
+
+function withoutHiddenListings(links: NavLink[]): NavLink[] {
+  return links.filter((item) => !isHiddenListingHref(item.href));
+}
 
 export type ChromeData = {
   announcement: {
@@ -54,12 +64,10 @@ export const chromeFallback: ChromeData = {
     opensAt: '2026-12-04T18:00:00Z',
     linkLabel: 'Get notified',
     href: '/#notify',
-    textRest: ` · drops ${formatAnnounceDateTime('2026-12-04T18:00:00Z')}`,
+    textRest: ' · coming soon',
   },
   mainNav: [
     { label: 'Current drop', href: '/drops/style-001' },
-    { label: 'Categories', href: '/categories/tees' },
-    { label: 'All pieces', href: '/pieces' },
     { label: 'Story', href: '/story' },
   ],
   menuExtra: [{ label: 'Client care', href: '/client-care/shipping' }],
@@ -70,7 +78,6 @@ export const chromeFallback: ChromeData = {
     links: [
       { label: 'Current drop', href: '/drops/style-001' },
       { label: 'Shipping & delivery', href: '/client-care/shipping' },
-      { label: 'All pieces', href: '/pieces' },
       { label: 'Returns', href: '/client-care/returns' },
       { label: 'Story', href: '/story' },
       { label: 'Client care & FAQ', href: '/client-care/faq' },
@@ -136,6 +143,7 @@ type RawChrome = {
 function mapAnnouncement(
   raw: RawChrome['announcement'],
   onHome: boolean,
+  flags: DisplayFlags,
 ): ChromeData['announcement'] {
   const drop = raw?.drop;
   if (!raw?.enabled || !drop?.opensAt || !drop.code || !drop.name) return null;
@@ -149,7 +157,7 @@ function mapAnnouncement(
     opensAt: drop.opensAt,
     linkLabel: raw.linkLabel || ui.chrome.getNotified,
     href: onHome ? '/#notify' : `/drops/${slug}#notify`,
-    textRest: ` · drops ${formatAnnounceDateTime(drop.opensAt)}`,
+    textRest: releaseLabel(drop.opensAt, flags, nowMs(), 'announceRest'),
   };
 }
 
@@ -161,49 +169,29 @@ function yearCopyright(template: string): string {
   return template.replace('{year}', year);
 }
 
-async function firstNonEmptyCategorySlug(): Promise<string | null> {
-  try {
-    const row = await sanityFetch<{ slug?: string } | null>(
-      `*[_type == "category" && count(*[_type == "piece" && references(^._id)]) > 0] | order(order asc)[0]{ "slug": slug.current }`,
-    );
-    return row?.slug || null;
-  } catch {
-    return null;
-  }
-}
-
-function withCategoriesHref(nav: NavLink[], categorySlug: string | null): NavLink[] {
-  const href = categorySlug ? `/categories/${categorySlug}` : '/pieces';
-  return nav.map((item) =>
-    item.href.startsWith('/categories') ? { ...item, href } : item,
-  );
-}
-
 export async function loadChrome(opts: { onHome?: boolean } = {}): Promise<ChromeData> {
   const onHome = opts.onHome ?? false;
   if (!sanityConfigured()) return chromeFallback;
 
   try {
-    const [raw, categorySlug] = await Promise.all([
+    const [raw, flags] = await Promise.all([
       sanityFetch<RawChrome | null>(chromeQuery),
-      firstNonEmptyCategorySlug(),
+      getDisplayFlags(),
     ]);
     if (!raw) return chromeFallback;
     const fb = chromeFallback;
-    const mainNav = withCategoriesHref(
-      raw.mainNav?.length ? raw.mainNav : fb.mainNav,
-      categorySlug,
-    );
+    const mainNav = withoutHiddenListings(raw.mainNav?.length ? raw.mainNav : fb.mainNav);
     return {
-      announcement: mapAnnouncement(raw.announcement, onHome) ?? (onHome ? fb.announcement : null),
+      announcement:
+        mapAnnouncement(raw.announcement, onHome, flags) ?? (onHome ? fb.announcement : null),
       mainNav,
-      menuExtra: raw.menuExtra?.length ? raw.menuExtra : fb.menuExtra,
+      menuExtra: withoutHiddenListings(raw.menuExtra?.length ? raw.menuExtra : fb.menuExtra),
       footer: {
         tagline: raw.footer?.tagline || fb.footer.tagline,
         newsletterPlaceholder:
           raw.footer?.newsletterPlaceholder || fb.footer.newsletterPlaceholder,
         newsletterButton: raw.footer?.newsletterButton || fb.footer.newsletterButton,
-        links: raw.footer?.links?.length ? raw.footer.links : fb.footer.links,
+        links: withoutHiddenListings(raw.footer?.links?.length ? raw.footer.links : fb.footer.links),
         definition: {
           word: raw.footer?.definition?.word || fb.footer.definition.word,
           pos: raw.footer?.definition?.pos || fb.footer.definition.pos,

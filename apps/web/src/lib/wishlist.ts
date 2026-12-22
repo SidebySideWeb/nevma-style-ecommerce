@@ -1,6 +1,7 @@
 import { createCommerceProvider } from './commerce/provider';
 import { describeEdition } from './commerce/edition';
-import { formatDayMonth, formatSitePrice, formatTimeGmt } from './commerce/format';
+import { formatSitePrice, formatTimeGmt } from './commerce/format';
+import { getDisplayFlags, releaseLabel } from './display';
 import type { PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
 import { nowMs } from './now';
@@ -266,6 +267,7 @@ export async function loadWishlist(cookieHeader: string | null): Promise<Wishlis
   const pieces = await provider.getPieces(handles);
   const byHandle = new Map(pieces.map((p) => [p.handle, p]));
   const now = nowMs();
+  const flags = await getDisplayFlags();
   const metaByHandle = await loadPieceMeta(handles);
 
   const cards: WishlistCard[] = [];
@@ -274,7 +276,7 @@ export async function loadWishlist(cookieHeader: string | null): Promise<Wishlis
     if (!piece) continue;
     const meta = metaByHandle.get(handle);
     const opensAt = meta?.opensAt;
-    const edition = describeEdition(piece, opensAt, now);
+    const edition = describeEdition(piece, opensAt, now, flags.showEditionNumbers);
     const photo = meta?.photo || null;
     const hasImage = hasPhotoImage(photo);
     let priceLabel = piece.price ? formatSitePrice(piece.price.amount) : '';
@@ -284,11 +286,12 @@ export async function loadWishlist(cookieHeader: string | null): Promise<Wishlis
     let reminderOn = false;
 
     if (edition.state === 'upcoming') {
-      priceLabel = opensAt ? formatDayMonth(opensAt) : '';
-      stockLine =
-        edition.size != null
+      priceLabel = releaseLabel(opensAt, flags, now, 'dayMonth');
+      stockLine = flags.showDropDates
+        ? edition.size != null && flags.showEditionNumbers
           ? `Edition of ${edition.size} · opens ${formatTimeGmt(opensAt || now)} GMT`
-          : `Opens ${formatTimeGmt(opensAt || now)} GMT`;
+          : `Opens ${formatTimeGmt(opensAt || now)} GMT`
+        : ui.display.comingSoon;
       tag = ui.stock.coming;
       cta = 'reminder';
       reminderOn = true;

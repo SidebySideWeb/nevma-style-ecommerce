@@ -38,7 +38,7 @@ function visible(row: PiecesRow): boolean {
     style={p.view !== 'index' ? 'display: none' : undefined}
   >
     <div class="s-ixh s-eb" aria-hidden="true" style="font-size: 12px"
-      ><span>{ui.pieces.colNo}</span><span></span><span>{ui.pieces.colPiece}</span><span
+      >{p.showNumbers ? <span>{ui.pieces.colNo}</span> : <span></span>}<span></span><span>{ui.pieces.colPiece}</span><span
         >{ui.pieces.colDrop}</span
       ><span>{ui.pieces.colEdition}</span><span style="text-align: right">{ui.pieces.colPrice}</span
       ><span></span></div
@@ -131,11 +131,15 @@ function visible(row: PiecesRow): boolean {
                 ) : (
                   row.galleryPlaceholder
                 )}
-                <span
-                  class="s-f"
-                  style={`position: absolute; left: 16px; top: 14px; font-size: 12px; font-weight: 500; letter-spacing: 0.26em;  color: ${row.numberColor}`}
-                  >{row.numberLabel}</span
-                >
+                {
+                  row.numberLabel ? (
+                    <span
+                      class="s-f"
+                      style={`position: absolute; left: 16px; top: 14px; font-size: 12px; font-weight: 500; letter-spacing: 0.26em;  color: ${row.numberColor}`}
+                      >{row.numberLabel}</span
+                    >
+                  ) : null
+                }
               </span>
               <span style="display: flex; justify-content: space-between; gap: 16px"
                 ><span class="s-name" style="font-size: 12.5px">{row.title}</span

@@ -4,23 +4,18 @@ import {
   dropTotals,
   editionSizeOf,
   mergeEditionSize,
-  sizeSummary,
 } from './commerce/edition';
-import {
-  formatDayMonthYear,
-  formatOpensLong,
-  formatReleasedLong,
-  hasPositivePrice,
-  listPriceLabel,
-} from './commerce/format';
+import { hasPositivePrice, listPriceLabel } from './commerce/format';
 import type { PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
+import { getDisplayFlags, priceRevealedCopy, releaseLabel, visibleSiteCopy, type DisplayFlags } from './display';
 import { nowMs } from './now';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { dropQuery } from './sanity/queries';
 import { lineTextToHtml } from './sanity/prose';
 import type { Photo, Prose } from './sanity/types';
 import { pickCardPhoto } from './sanity/image';
+import { buildSizeRow, type SizeRow } from './size-row';
 import { ui } from '../content/ui';
 
 export type DropPieceRow = {
@@ -40,7 +35,7 @@ export type DropPieceRow = {
   price: string | null;
   upcoming: boolean;
   edition: ReturnType<typeof describeEdition>;
-  sizeSummary: string;
+  sizeRow: SizeRow;
   ctaHref: string;
   ctaLabel: string;
   ctaClass: string;
@@ -84,6 +79,18 @@ type RawPiece = {
   phase1State?: string;
   /** Effective open date from GROQ. */
   opensAt?: string;
+  connectSizes?: {
+    options?: { name?: string; values?: string[] }[] | null;
+    variants?: {
+      gid?: string;
+      title?: string;
+      option1?: string;
+      option2?: string;
+      option3?: string;
+      isDeleted?: boolean;
+    }[] | null;
+  } | null;
+  sizeGuide?: { sizes?: string[] | null } | null;
 };
 
 type RawDrop = {
@@ -137,6 +144,7 @@ function buildRows(
   dropOpensAt: string | undefined,
   now: number,
   dropUpcoming: boolean,
+  flags: DisplayFlags,
 ): DropPieceRow[] {
   const total = rawPieces.length;
   return rawPieces
@@ -159,12 +167,12 @@ function buildRows(
         ...base,
         editionSize: mergeEditionSize(p.editionSize, base.editionSize),
       };
-      const edition = describeEdition(c, pieceOpensAt, now);
+      const edition = describeEdition(c, pieceOpensAt, now, flags.showEditionNumbers);
       const photo = pickCardPhoto(p.cardPhoto, p.gallery0);
       const soldOut = edition.state === 'sold-out';
       const pieceUpcoming = edition.state === 'upcoming';
       const price = pieceUpcoming
-        ? ui.product.priceRevealed
+        ? priceRevealedCopy(flags)
         : hasPositivePrice(c.price)
           ? listPriceLabel(c.price)
           : null;
@@ -173,9 +181,9 @@ function buildRows(
         handle,
         href: `/pieces/${handle}`,
         number,
-        numberLabel: `N° ${pad2(number)}`,
-        pieceIndexLabel: ui.drop.pieceOf(pad2(i + 1), pad2(total)),
-        cardStory: p.cardStory || '',
+        numberLabel: flags.showEditionNumbers ? `N° ${pad2(number)}` : '',
+        pieceIndexLabel: flags.showEditionNumbers ? ui.drop.pieceOf(pad2(i + 1), pad2(total)) : '',
+        cardStory: visibleSiteCopy(p.cardStory || '', flags),
         photo,
         toneBg: toneBg(photo),
         objectPosition: photo?.position || 'center',
@@ -185,21 +193,34 @@ function buildRows(
         price,
         upcoming: edition.state === 'upcoming',
         edition,
-        sizeSummary: sizeSummary(c.variants, { includeGone: true }),
-        ctaHref: soldOut ? '/pieces?filter=sold-out' : `/pieces/${handle}`,
-        ctaLabel: soldOut ? ui.stock.seeItInArchive : ui.drop.viewThePiece,
+        sizeRow: buildSizeRow({
+          handle,
+          state: edition.state,
+          variants: c.variants,
+          connectOptions: p.connectSizes?.options,
+          connectVariants: p.connectSizes?.variants,
+          guideSizes: p.sizeGuide?.sizes,
+          showEditionNumbers: flags.showEditionNumbers,
+        }),
+        ctaHref: `/pieces/${handle}`,
+        ctaLabel: ui.drop.viewThePiece,
         ctaClass: soldOut ? 's-btn s-btn-o' : 's-btn s-btn-p',
       };
     });
 }
 
-function mapDrop(raw: RawDrop, commerce: Map<string, PieceCommerce>, now: number): DropPageData | null {
+function mapDrop(
+  raw: RawDrop,
+  commerce: Map<string, PieceCommerce>,
+  now: number,
+  flags: DisplayFlags,
+): DropPageData | null {
   const d = raw.drop;
   if (!d?.code || !d.name || !d.slug || !d.opensAt) return null;
 
   const opensMs = Date.parse(d.opensAt);
   const upcoming = !Number.isNaN(opensMs) && opensMs > now;
-  const pieces = buildRows(d.pieces || [], commerce, d.opensAt, now, upcoming);
+  const pieces = buildRows(d.pieces || [], commerce, d.opensAt, now, upcoming, flags);
   const totals = dropTotals(
     pieces.map((p) => ({ left: p.edition.left, editionSize: p.edition.size })),
   );
@@ -221,14 +242,31 @@ function mapDrop(raw: RawDrop, commerce: Map<string, PieceCommerce>, now: number
     slug: d.slug,
     opensAt: d.opensAt,
     upcoming,
-    eyebrow: upcoming
-      ? `Drop · ${formatOpensLong(d.opensAt)}`
-      : `Drop · ${formatReleasedLong(d.opensAt)}`,
-    introHtml: lineTextToHtml(d.intro),
+    eyebrow: flags.showDropDates
+      ? upcoming
+        ? `Drop · ${releaseLabel(d.opensAt, flags, now, 'opensLong')}`
+        : `Drop · ${releaseLabel(d.opensAt, flags, now, 'releasedLong')}`
+      : upcoming
+        ? `${d.code} · ${d.name} · ${ui.display.releasedSoonEyebrow}`
+        : `${d.code} · ${d.name}`,
+    introHtml: lineTextToHtml(
+      (d.intro || []).map((node) =>
+        node._type === 'block'
+          ? {
+              ...node,
+              children: (node.children || []).map((child) => ({
+                ...child,
+                text: visibleSiteCopy(child.text || '', flags),
+              })),
+            }
+          : node,
+      ),
+    ),
     piecesCountLabel: pad2(pieces.length),
-    editionLabel: editionSize != null ? ui.drop.editionEachValue(editionSize) : '',
-    leftPad: pad2(totals.left),
-    capacity: totals.capacity,
+    editionLabel:
+      flags.showEditionNumbers && editionSize != null ? ui.drop.editionEachValue(editionSize) : '',
+    leftPad: flags.showEditionNumbers ? pad2(totals.left) : '',
+    capacity: flags.showEditionNumbers ? totals.capacity : 0,
     left: totals.left,
     pieces,
     definition:
@@ -240,17 +278,22 @@ function mapDrop(raw: RawDrop, commerce: Map<string, PieceCommerce>, now: number
             photo: d.definition.image || null,
           }
         : null,
-    notesIntro: d.notesIntro || '',
+    notesIntro: visibleSiteCopy(d.notesIntro || '', flags),
     notes: (d.notes || [])
       .filter((n) => n.title && n.text)
-      .map((n) => ({ title: n.title!, text: n.text! })),
+      .map((n) => ({
+        title: visibleSiteCopy(n.title!, flags),
+        text: visibleSiteCopy(n.text!, flags),
+      })),
     next:
       next?.code && next.name && next.slug && next.opensAt
         ? {
             code: next.code,
             name: next.name,
             slug: next.slug,
-            eyebrow: ui.drop.nextDropEyebrow(formatDayMonthYear(next.opensAt)),
+            eyebrow: ui.drop.nextDropEyebrow(
+              releaseLabel(next.opensAt, flags, now, 'dayMonthYear') || ui.display.comingSoon,
+            ),
           }
         : null,
     prev:
@@ -273,7 +316,10 @@ export async function loadDrop(
   if (!sanityConfigured()) return null;
 
   try {
-    const raw = await sanityFetch<RawDrop>(dropQuery, { slug });
+    const [raw, flags] = await Promise.all([
+      sanityFetch<RawDrop>(dropQuery, { slug }),
+      getDisplayFlags(),
+    ]);
     if (!raw.drop) return null;
     const handles = (raw.drop.pieces || [])
       .map((p) => p.handle)
@@ -282,7 +328,7 @@ export async function loadDrop(
       fixtureFlags: fixtureFlagsFromCookie(cookieHeader),
     });
     const pieces = await provider.getPieces(handles);
-    return mapDrop(raw, commerceMap(pieces), now);
+    return mapDrop(raw, commerceMap(pieces), now, flags);
   } catch {
     return null;
   }

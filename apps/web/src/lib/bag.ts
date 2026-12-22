@@ -1,10 +1,8 @@
 import { createCommerceProvider } from './commerce/provider';
 import { describeEdition, dropTotals, leftCount } from './commerce/edition';
 import { pieceNotYetOpen } from './server/piece-opens';
-import {
-  formatOpensDayAtTime,
-  formatSitePrice,
-} from './commerce/format';
+import { formatSitePrice } from './commerce/format';
+import { getDisplayFlags, releaseLabel, type DisplayFlags } from './display';
 import type { Cart, CartLine, PieceCommerce } from './commerce/types';
 import { fixtureFlagsFromCookie } from './chrome';
 import { nowMs } from './now';
@@ -189,6 +187,7 @@ function lineView(
   commerce: PieceCommerce | undefined,
   now: number,
   sold: boolean,
+  flags: DisplayFlags,
 ): BagLineView {
   const dropCode = meta?.dropCode || '';
   const c =
@@ -200,7 +199,7 @@ function lineView(
       editionSize: null,
       variants: [{ id: line.variantId, size: line.size, quantityAvailable: line.quantityAvailable, availableForSale: line.availableForSale }],
     } satisfies PieceCommerce);
-  const edition = describeEdition(c, meta?.opensAt, now);
+  const edition = describeEdition(c, meta?.opensAt, now, flags.showEditionNumbers);
   const photo =
     meta?.photo ||
     (isCommerceMock() && LOCAL_SRC[line.handle] ? localPhoto(line.handle) : null);
@@ -217,7 +216,9 @@ function lineView(
     edition: sold
       ? {
           ...edition,
-          meter: { filled: 0, total: edition.size ?? 0, dashed: false },
+          meter: flags.showEditionNumbers
+          ? { filled: 0, total: edition.size ?? 0, dashed: false }
+          : { filled: 0, total: 0, dashed: false },
           stockLine: ui.stock.soldOutWhileInBag,
         }
       : edition,
@@ -281,6 +282,7 @@ export async function loadBag(cookieHeader: string | null): Promise<BagPageData>
     setCookies.push(clearFlashCookieHeader());
   }
 
+  const flags = await getDisplayFlags();
   const raw = sanityConfigured()
     ? await sanityFetch<RawBag>(bagQuery, { now: new Date(now).toISOString() }).catch(() => null)
     : null;
@@ -300,7 +302,7 @@ export async function loadBag(cookieHeader: string | null): Promise<BagPageData>
   const commerce = new Map(pieces.map((p) => [p.handle, p]));
 
   const activeViews = active.map((l) =>
-    lineView(l, meta.get(l.handle), commerce.get(l.handle), now, false),
+    lineView(l, meta.get(l.handle), commerce.get(l.handle), now, false, flags),
   );
   const soldViews = soldForView.map((s) => {
     const fake: CartLine = {
@@ -315,7 +317,7 @@ export async function loadBag(cookieHeader: string | null): Promise<BagPageData>
       quantityAvailable: 0,
       soldWhileInBag: true,
     };
-    return lineView(fake, meta.get(s.handle), commerce.get(s.handle), now, true);
+    return lineView(fake, meta.get(s.handle), commerce.get(s.handle), now, true, flags);
   });
 
   const lines = [...activeViews, ...soldViews];
@@ -352,18 +354,30 @@ export async function loadBag(cookieHeader: string | null): Promise<BagPageData>
     ).left;
   }
 
-  const emptyText = fillEmptyText(
-    bagCopy.emptyText ||
-      '{drop} still has {left} numbered pieces. {nextDrop} opens on {nextDate}.',
-    {
-      drop: raw?.currentDrop?.code || 'STYLE 001',
-      left: String(leftInCurrent || 4),
-      nextDrop: raw?.nextDrop?.code || 'STYLE 002',
-      nextDate: raw?.nextDrop?.opensAt
-        ? formatOpensDayAtTime(raw.nextDrop.opensAt)
-        : 'Friday 4 December at 18:00 GMT',
-    },
-  );
+  const dropCode = raw?.currentDrop?.code || 'STYLE 001';
+  const nextCode = raw?.nextDrop?.code || 'STYLE 002';
+  const nextDate = raw?.nextDrop?.opensAt
+    ? releaseLabel(raw.nextDrop.opensAt, flags, now, 'opensDayAtTime')
+    : flags.showDropDates
+      ? 'Friday 4 December at 18:00 GMT'
+      : ui.display.comingSoon;
+  const emptyText =
+    flags.showDropDates && flags.showEditionNumbers
+      ? fillEmptyText(
+          bagCopy.emptyText ||
+            '{drop} still has {left} numbered pieces. {nextDrop} opens on {nextDate}.',
+          {
+            drop: dropCode,
+            left: String(leftInCurrent || 4),
+            nextDrop: nextCode,
+            nextDate,
+          },
+        )
+      : flags.showEditionNumbers
+        ? ui.bag.emptySoonNumbers(dropCode, String(leftInCurrent || 4), nextCode)
+        : flags.showDropDates
+          ? ui.bag.emptySoonDates(dropCode, nextCode, nextDate)
+          : ui.bag.emptySoon(dropCode, nextCode);
 
   return {
     empty,
