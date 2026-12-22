@@ -34,6 +34,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 14 Dec (client): **Preorder** on upcoming product pages = reservation of interest with a size, **no payment**. Replaces notify-me on upcoming PDPs only. Stored as Sanity `preorder` docs; confirmation + “available now” emails; Studio report + Excel export. Sold-out pieces keep notify-me for the next drop.
 - DECIDED 21 Dec (prompt 21): piece **Size and fit · text** (`sizeFitText`) and **Care** (`careText`) are `productText` Portable Text. Old `care` stays hidden/read-only until a later schema drop. Read path falls back to the old string as one paragraph. Site settings have no default care/fit text, so nothing to migrate there. `.s-ptext` lives in product CSS (and the design CSS copy) so fidelity still matches a single care paragraph. Care migration writes **Composition** / **Care** as `h4` labels. Fidelity reads dataset `fidelity` (design seed); never import that seed into production. The current Sanity plan cannot create private datasets, so `fidelity` is public like `production`.
 - DECIDED 21 Dec: **The edition** text (`piece.editionText` and `siteSettings.pieceDefaults.editionText`) uses the same `productText` editor. A leftover plain string still renders as one paragraph until it is migrated.
+- DECIDED 22 Dec (user): the Style shop public domain is **style.nevma.co.uk**.
 
 
 ## Proposed in this kit
@@ -81,4 +82,4 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
       7. **Order metafield `nevma.numbers`:** PROPOSED; confirm with NEVMA packing workflow.
       8. **Sanity Connect:** blocked on live-store owner install (OPEN-QUESTIONS Q14); then `pnpm --filter studio link-shopify`.
       9. **Viva (Q4):** not runnable end-to-end yet (no private Storefront checkout path + Viva app on this store). Assumed yes for UK Smart Checkout inside Shopify; confirm fee (Shopify 2 % third-party + any Viva website fee), branding limits, UK methods, and race when last piece sells during Viva — record answers when the December test order is placed. **Launch check still open:** one real low-value order placed and refunded.
-    - **Domain (Q10):** still `[domain]`. www→apex redirect left empty in `vercel.json` until NEVMA picks apex vs www. HTTPS via Vercel; HSTS + CSP already shipping on `.vercel.app`.
+    - **Domain (Q10):** public shop domain is **style.nevma.co.uk** (DECIDED 22 Dec). The hostname is attached to the Vercel project. DNS for `style.nevma.co.uk` is not published yet, so production `PUBLIC_SITE_URL` stays `https://nevma-style.vercel.app` until the record resolves. HTTPS via Vercel; HSTS + CSP already shipping.

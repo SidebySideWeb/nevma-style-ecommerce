@@ -18,8 +18,8 @@ function walk(dir) {
   }
 }
 roots.forEach(walk);
-if (existsSync('seed/data.ndjson')) {
-  for (const line of readFileSync('seed/data.ndjson', 'utf8').split('\n').filter(Boolean)) {
+if (existsSync('seed/nevma-style-seed/data.ndjson')) {
+  for (const line of readFileSync('seed/nevma-style-seed/data.ndjson', 'utf8').split('\n').filter(Boolean)) {
     const d = JSON.parse(line);
     const scan = (v) => {
       if (typeof v === 'string') { for (const m of v.matchAll(RX)) add(`sanity:${d._id}`, m[0]); }

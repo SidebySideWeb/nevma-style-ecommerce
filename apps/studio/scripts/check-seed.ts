@@ -1,13 +1,13 @@
 /**
- * Checks seed/data.ndjson before import: references resolve, required fields are set, IDs are public
+ * Checks seed/nevma-style-seed/data.ndjson before import: references resolve, required fields are set, IDs are public
  * (no "."), array items have unique _key values, image files exist, every piece handle is unique.
  * Usage: pnpm --filter studio check-seed [path/to/data.ndjson]
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-const file = resolve(process.argv[2] || join(import.meta.dirname, '../../../seed/data.ndjson'));
-const imagesDir = process.argv[3] || join(dirname(file), 'nevma-style-seed/images');
+const file = resolve(process.argv[2] || join(import.meta.dirname, '../../../seed/nevma-style-seed/data.ndjson'));
+const imagesDir = process.argv[3] || join(dirname(file), 'images');
 const docs = readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const ids = new Set(docs.map((d) => d._id));
 const errors: string[] = [];

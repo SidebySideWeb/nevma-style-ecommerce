@@ -31,7 +31,7 @@ Vercel (NEVMA team, Pro) · Sanity project "NEVMA Style" in the NEVMA organizati
 | `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET` | studio | |
 
 ## Vercel
-Project root `apps/web`, framework Astro, Node 22, region `lhr1` (London). Production branch `main`; previews per PR (preview domain added to Shopify Customer Account callbacks). ISR bypass token = `SANITY_REVALIDATE_SECRET`-derived; on-demand revalidation per path from `/api/revalidate` and `/api/shopify/webhook`.
+Project root `apps/web`, framework Astro, Node 22, region `lhr1` (London). Production branch `main`; previews per PR (preview domain added to Shopify Customer Account callbacks). Public shop domain: `style.nevma.co.uk`. ISR bypass token = `SANITY_REVALIDATE_SECRET`-derived; on-demand revalidation per path from `/api/revalidate` and `/api/shopify/webhook`.
 
 Crons (`vercel.json`): `/api/cron/drops` every 5 minutes (sends "it's open" emails once per drop, deletes the requests, revalidates) · `/api/cron/retention` daily 03:10 UTC · `/api/cron/wishlist-alerts` hourly fallback.
 

@@ -11,7 +11,7 @@
 | Q7 | Duties: DDP or DAP outside the UK (copy on Bag, Shipping). | NEVMA | Placeholder kept |
 | Q8 | Real content: photos (worn/on model, STYLE 002 pieces, workshop), fabric and print facts, size charts, workshops, studio address, client-care email, company details, legal texts (lawyer). All `[bracketed]` text. | NEVMA | Placeholders |
 | Q9 | Dark one-colour logo for the header (now set in type). | NEVMA | Type wordmark |
-| Q10 | Domain (e.g. nevmastyle.com) and email sender. | NEVMA | `[domain]` |
+| Q10 | ~~Domain~~ Resolved 22 Dec: public shop domain is `style.nevma.co.uk`. Email sender is `style@nevma.co.uk`. | NEVMA | — |
 | Q11 | Should "Pieces released at Moments" stay a preference (needs a list of Moments pieces) in v1? | NEVMA | Stored, no sends yet |
 | Q12 | Returned pieces "back in the edition" label on the piece page — needs a flag per product (Shopify tag `returned`)? Not designed yet. | User | Not built |
 | Q13 | Launch day in December and the dates NEVMA must deliver: live Shopify store + products + stock, Viva live account, real photos, legal texts. The old plan had the store by 18 Dec and Viva live by 15 Jan; both now have to move before launch. | NEVMA | To agree |
