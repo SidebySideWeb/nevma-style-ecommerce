@@ -393,3 +393,163 @@ export function siblingHandles(handle: string, metaByHandle: Map<string, GroupMe
   }
   return out;
 }
+
+export type RelatedPiece = {
+  handle: string;
+  groupId?: string | null;
+  featuredHandle?: string | null;
+  destination: string;
+  category: string;
+  colour: string;
+  dropSlug: string;
+  number: number;
+  state: EditionState;
+  visible?: boolean;
+};
+
+function relatedLive(state: EditionState): boolean {
+  return state === 'available' || state === 'last-piece' || state === 'upcoming';
+}
+
+function sameText(a?: string | null, b?: string | null): boolean {
+  return (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+}
+
+function relatedGroupKey(p: RelatedPiece): string {
+  return p.groupId || `solo:${p.handle}`;
+}
+
+function asGroupMember(p: RelatedPiece): GroupMember {
+  return {
+    id: p.handle,
+    handle: p.handle,
+    number: p.number,
+    title: p.handle,
+    destination: p.destination,
+    groupId: p.groupId,
+    featuredHandle: p.featuredHandle,
+    visible: p.visible !== false,
+    state: p.state,
+  };
+}
+
+function pickRelatedFromGroup(
+  members: RelatedPiece[],
+  now: number | Date,
+  exactDestination: string | null,
+): RelatedPiece | null {
+  if (!members.length) return null;
+  if (exactDestination) {
+    const match = members.filter((m) => sameText(m.destination, exactDestination));
+    const liveMatch = match.filter((m) => relatedLive(m.state));
+    const use = liveMatch.length ? liveMatch : match;
+    if (use.length) {
+      return [...use].sort((a, b) => b.number - a.number || a.handle.localeCompare(b.handle))[0] || null;
+    }
+  }
+  const picked = pickListingPiece(
+    {
+      id: members[0]!.groupId || members[0]!.handle,
+      featuredHandle: members.find((m) => m.featuredHandle)?.featuredHandle,
+      members: members.map(asGroupMember),
+    },
+    now,
+  );
+  return members.find((m) => m.handle === picked?.handle) || members[0] || null;
+}
+
+/**
+ * Keep curated Find more cards, then fill to `count` in the requested order.
+ * One card per group, never the current group, prefer available/upcoming.
+ */
+export function fillRelatedRow(opts: {
+  current: RelatedPiece;
+  curatedHandles: string[];
+  catalog: RelatedPiece[];
+  count: number;
+  now?: number | Date;
+}): RelatedPiece[] {
+  const now = opts.now ?? Date.now();
+  const catalog = opts.catalog.filter((p) => p.handle && p.visible !== false);
+  const byHandle = new Map(catalog.map((p) => [p.handle, p]));
+  const membersByGroup = new Map<string, RelatedPiece[]>();
+  for (const p of catalog) {
+    if (!p.groupId) continue;
+    const list = membersByGroup.get(p.groupId) || [];
+    list.push(p);
+    membersByGroup.set(p.groupId, list);
+  }
+
+  const currentGroup = opts.current.groupId || null;
+  const usedGroups = new Set<string>(currentGroup ? [currentGroup] : []);
+  const usedHandles = new Set<string>([opts.current.handle]);
+  if (currentGroup) {
+    for (const m of membersByGroup.get(currentGroup) || []) usedHandles.add(m.handle);
+  }
+  const out: RelatedPiece[] = [];
+
+  const take = (piece: RelatedPiece | null | undefined): boolean => {
+    if (!piece || out.length >= opts.count) return false;
+    if (usedHandles.has(piece.handle)) return false;
+    if (piece.groupId && usedGroups.has(piece.groupId)) return false;
+    if (currentGroup && piece.groupId === currentGroup) return false;
+    usedHandles.add(piece.handle);
+    if (piece.groupId) usedGroups.add(piece.groupId);
+    out.push(piece);
+    return true;
+  };
+
+  for (const handle of opts.curatedHandles) {
+    take(byHandle.get(handle));
+    if (out.length >= opts.count) return out;
+  }
+
+  const fillTier = (
+    pred: (p: RelatedPiece) => boolean,
+    exactDestination: string | null,
+    liveOnly: boolean,
+  ) => {
+    if (out.length >= opts.count) return;
+    const pool = catalog.filter(
+      (p) =>
+        pred(p) &&
+        !usedHandles.has(p.handle) &&
+        (!p.groupId || !usedGroups.has(p.groupId)) &&
+        (!liveOnly || relatedLive(p.state)),
+    );
+    const buckets = new Map<string, RelatedPiece[]>();
+    for (const p of pool) {
+      const key = relatedGroupKey(p);
+      const list = buckets.get(key) || [];
+      list.push(p);
+      buckets.set(key, list);
+    }
+    const ranked = [...buckets.values()]
+      .map((members) => pickRelatedFromGroup(members, now, exactDestination))
+      .filter((p): p is RelatedPiece => Boolean(p))
+      .sort((a, b) => b.number - a.number || a.handle.localeCompare(b.handle));
+    for (const piece of ranked) {
+      take(piece);
+      if (out.length >= opts.count) return;
+    }
+  };
+
+  const dest = opts.current.destination;
+  const tiers: [(p: RelatedPiece) => boolean, string | null][] = [
+    [
+      (p) =>
+        sameText(p.destination, dest) &&
+        sameText(p.category, opts.current.category) &&
+        !sameText(p.colour, opts.current.colour),
+      dest,
+    ],
+    [(p) => sameText(p.destination, dest) && !sameText(p.category, opts.current.category), dest],
+    [(p) => sameText(p.category, opts.current.category), null],
+    [(p) => sameText(p.dropSlug, opts.current.dropSlug), null],
+    [() => true, null],
+  ];
+  for (const liveOnly of [true, false]) {
+    for (const [pred, exact] of tiers) fillTier(pred, exact, liveOnly);
+  }
+  return out;
+}

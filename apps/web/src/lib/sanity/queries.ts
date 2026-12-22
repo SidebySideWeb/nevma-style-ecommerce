@@ -175,12 +175,19 @@ export const pieceQuery = `{
   "defaults": ${siteSettingsDefaults},
   "shop": *[_id == "shopPages"][0]{bag{drawerNote}},
   "nextDrop": *[_type == "drop" && opensAt > $now] | order(opensAt asc)[0]{_id, code, name, "slug": slug.current, opensAt},
-  "pool": *[_type == "piece"]{
-    title, destination, colour, number,
+  "pool": *[_type == "piece"] | order(number desc){
+    title, destination, colour, number, editionSize, phase1State,
     "handle": coalesce(product->store.slug.current, handle.current),
     "groupId": group._ref,
+    "groupTitle": group->title,
     "featuredHandle": coalesce(group->featured->product->store.slug.current, group->featured->handle.current),
-    "isDeleted": product->store.isDeleted
+    "isDeleted": product->store.isDeleted,
+    "category": category->name,
+    ${effectiveOpensAtProjection},
+    drop->{code, "slug": slug.current, opensAt},
+    "gallery0": gallery[0]${photoProjection},
+    cardPhoto${photoProjection},
+    "shopify": product->store{status, isDeleted, gid}
   }
 }`;
 

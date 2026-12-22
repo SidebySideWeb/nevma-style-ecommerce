@@ -90,7 +90,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
   <div class="s-buywrap">
     <div class="s-buy">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
-        <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 auto; padding-right: 8px">
           <p class="s-eb">{p.eyebrow}</p>
           <h1 class="s-name" style="margin: 0; font-size: 19px; letter-spacing: 0.2em; line-height: 1.45" data-piece-title>{p.displayTitle}</h1>
           {p.destinationLine ? <p class="s-eb" style="margin: 0; color: #615D55" data-piece-destination>{p.destinationLine}</p> : null}
@@ -183,7 +183,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
                   data-destination={d.handle}
                   style={d.current ? 'outline: 1px solid #0B0B0C' : undefined}
                 >
-                  {d.label}{d.upcoming ? ` · ${ui.product.destinationComing}` : ''}
+                  {d.label}
                 </a>
               ))}
             </div>
@@ -396,6 +396,16 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
     ) : null
   }
 </section>
+
+<style is:global>
+  [data-destination-wrap] .s-chip {
+    min-width: 0;
+    height: 36px;
+    padding: 0 14px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+  }
+</style>
 
 {
   !p.soldOut && !p.upcoming ? (

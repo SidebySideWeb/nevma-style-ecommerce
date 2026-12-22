@@ -354,9 +354,8 @@ async function swapDestination(root: HTMLElement, handle: string) {
   if (destWrap) {
     destWrap.innerHTML = data.destinations
       .map((d) => {
-        const label = d.upcoming ? `${d.label} · Coming` : d.label;
         const current = d.current ? ' aria-current="true" style="outline: 1px solid #0B0B0C"' : '';
-        return `<a href="${destinationHref(d.handle, data.sizes)}" class="s-chip${d.soldOut ? ' out' : ''}" role="listitem"${current} aria-label="${d.aria}" data-destination="${d.handle}">${label}</a>`;
+        return `<a href="${destinationHref(d.handle, data.sizes)}" class="s-chip${d.soldOut ? ' out' : ''}" role="listitem"${current} aria-label="${d.aria}" data-destination="${d.handle}">${d.label}</a>`;
       })
       .join('');
     bindDestinations(root);

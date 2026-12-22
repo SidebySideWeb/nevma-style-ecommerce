@@ -31,9 +31,11 @@ import { ui } from '../content/ui';
 import { mergePieceSizes, sizesFromConnect } from './preorder/sizes';
 import {
   destinationChipLabel,
+  fillRelatedRow,
   pickListingPiece,
   sortByDestination,
   type GroupMember,
+  type RelatedPiece,
 } from './piece-groups';
 
 export type PieceSizeChip = {
@@ -186,7 +188,9 @@ type RawPiece = {
   _id?: string;
   title?: string;
   handle?: string;
+  number?: number;
   colour?: string;
+  category?: { name?: string; slug?: string } | null;
   swatch?: string;
   destination?: string;
   groupId?: string;
@@ -317,10 +321,19 @@ type RawBundle = {
     destination?: string;
     colour?: string;
     groupId?: string;
+    groupTitle?: string;
     number?: number;
     featuredHandle?: string;
     isDeleted?: boolean;
     title?: string;
+    category?: string;
+    editionSize?: number | null;
+    opensAt?: string;
+    drop?: { code?: string; slug?: string; opensAt?: string };
+    gallery0?: Photo;
+    cardPhoto?: Photo;
+    phase1State?: string;
+    shopify?: { status?: string; isDeleted?: boolean; gid?: string };
   }[] | null;
   nextDrop?: {
     _id?: string;
@@ -387,6 +400,89 @@ function mapWearCards(
         placeholderLabel: hasImg ? undefined : `[Photo · ${baseName}]`,
       };
     });
+}
+
+function relatedState(
+  handle: string,
+  editionSize: number | null | undefined,
+  opensAt: string | undefined,
+  related: Map<string, PieceCommerce>,
+  now: number,
+  flags: DisplayFlags,
+): RelatedPiece['state'] {
+  const base =
+    related.get(handle) ||
+    ({
+      handle,
+      published: false,
+      price: null,
+      editionSize: null,
+      variants: [],
+    } satisfies PieceCommerce);
+  return describeEdition(
+    { ...base, editionSize: mergeEditionSize(editionSize, base.editionSize) },
+    opensAt,
+    now,
+    flags.showEditionNumbers,
+  ).state;
+}
+
+function relatedWearPieces(
+  p: RawPiece,
+  pool: RawBundle['pool'],
+  related: Map<string, PieceCommerce>,
+  siblings: Set<string>,
+  now: number,
+  flags: DisplayFlags,
+): NonNullable<NonNullable<RawPiece['wearWith']>['pieces']> {
+  const catalogRaw = (pool || []).filter((row) => row.handle && row.title);
+  const catalog: RelatedPiece[] = catalogRaw.map((row) => ({
+    handle: row.handle!,
+    groupId: row.groupId,
+    featuredHandle: row.featuredHandle,
+    destination: destinationChipLabel(row.destination, row.title),
+    category: row.category || '',
+    colour: row.colour || '',
+    dropSlug: row.drop?.slug || '',
+    number: row.number ?? 0,
+    state: relatedState(row.handle!, row.editionSize, row.opensAt, related, now, flags),
+    visible: row.isDeleted !== true && row.shopify?.isDeleted !== true,
+  }));
+  const current: RelatedPiece = {
+    handle: p.handle!,
+    groupId: p.groupId,
+    featuredHandle: p.featuredHandle,
+    destination: destinationChipLabel(p.destination, p.title),
+    category: p.category?.name || '',
+    colour: p.colour || '',
+    dropSlug: p.drop?.slug || '',
+    number: p.number ?? 0,
+    state: relatedState(p.handle!, p.editionSize, p.opensAt || p.drop?.opensAt, related, now, flags),
+    visible: true,
+  };
+  const count = (p.wearWith?.pieces || []).filter((w) => w.handle).length;
+  const curatedHandles = (p.wearWith?.pieces || [])
+    .map((w) => w.handle)
+    .filter((h): h is string => Boolean(h) && !siblings.has(h!));
+  const filled = fillRelatedRow({ current, curatedHandles, catalog, count, now });
+  const byHandle = new Map(catalogRaw.map((row) => [row.handle!, row]));
+  return filled.map((row) => {
+    const raw = byHandle.get(row.handle);
+    return {
+      title: raw?.title,
+      handle: row.handle,
+      destination: raw?.destination,
+      groupId: raw?.groupId,
+      groupTitle: raw?.groupTitle,
+      featuredHandle: raw?.featuredHandle,
+      editionSize: raw?.editionSize,
+      opensAt: raw?.opensAt,
+      drop: raw?.drop,
+      gallery0: raw?.gallery0,
+      cardPhoto: raw?.cardPhoto,
+      phase1State: raw?.phase1State,
+    };
+  });
 }
 
 function mapPiece(
@@ -523,7 +619,7 @@ function mapPiece(
             current: m.handle === p.handle,
             soldOut: sold,
             upcoming: coming,
-            aria: coming ? `${label}, ${ui.product.destinationComing}` : sold ? `${label}, sold out` : label,
+            aria: sold ? `${label}, sold out` : label,
           };
         })
       : [];
@@ -660,12 +756,7 @@ function mapPiece(
     wearWith: p.wearWith?.pieces?.length
       ? {
           photo: p.wearWith.photo || null,
-          cards: mapWearCards(
-            (p.wearWith.pieces || []).filter((w) => w.handle && !siblings.has(w.handle)),
-            related,
-            now,
-            flags,
-          ),
+          cards: mapWearCards(relatedWearPieces(p, raw.pool, related, siblings, now, flags), related, now, flags),
         }
       : null,
     keepExploring: (defaults?.keepExploring || [])

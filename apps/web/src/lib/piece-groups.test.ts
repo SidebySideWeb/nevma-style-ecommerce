@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   collapseByGroup,
   destinationChipLabel,
+  fillRelatedRow,
   destinationFromHandle,
   destinationFromReference,
   destinationFromShopifyTitle,
@@ -172,5 +173,139 @@ describe('listing de-duplication and filters', () => {
     const { rows: out } = collapseByGroup(rows, meta, now, (m) => m.state === 'available');
     const grouped = out.find((r) => r.handle === 'ny' || r.handle === 'dxb');
     expect(grouped?.handle).toBe('dxb');
+  });
+});
+
+describe('fillRelatedRow', () => {
+  const now = Date.parse('2026-12-22T10:00:00Z');
+  const current = {
+    handle: 'tee-ibiza-white',
+    groupId: 'tees-white',
+    destination: 'Ibiza',
+    category: 'Tees',
+    colour: 'White',
+    dropSlug: 'style-001',
+    number: 4,
+    state: 'upcoming' as const,
+  };
+  const catalog = [
+    current,
+    {
+      handle: 'tee-mykonos-white',
+      groupId: 'tees-white',
+      destination: 'Mykonos',
+      category: 'Tees',
+      colour: 'White',
+      dropSlug: 'style-001',
+      number: 2,
+      state: 'upcoming' as const,
+    },
+    {
+      handle: 'tee-ibiza-black',
+      groupId: 'tees-black',
+      destination: 'Ibiza',
+      category: 'Tees',
+      colour: 'Black',
+      dropSlug: 'style-001',
+      number: 14,
+      state: 'upcoming' as const,
+    },
+    {
+      handle: 'hoodie-ny-black',
+      groupId: 'hoodies-black',
+      destination: 'New York',
+      category: 'Hoodies',
+      colour: 'Black',
+      dropSlug: 'style-001',
+      number: 1,
+      state: 'upcoming' as const,
+    },
+    {
+      handle: 'hoodie-ibiza-black',
+      groupId: 'hoodies-black',
+      destination: 'Ibiza',
+      category: 'Hoodies',
+      colour: 'Black',
+      dropSlug: 'style-001',
+      number: 4,
+      state: 'upcoming' as const,
+    },
+    {
+      handle: 'tee-plain-black',
+      destination: '',
+      category: 'Tees',
+      colour: 'Black',
+      dropSlug: 'style-001',
+      number: 8,
+      state: 'upcoming' as const,
+    },
+    {
+      handle: 'scarf-orange',
+      destination: '',
+      category: 'Scarves',
+      colour: 'Orange',
+      dropSlug: 'style-001',
+      number: 5,
+      state: 'sold-out' as const,
+    },
+    {
+      handle: 'scarf-aqua',
+      destination: '',
+      category: 'Scarves',
+      colour: 'Aqua',
+      dropSlug: 'style-001',
+      number: 7,
+      state: 'upcoming' as const,
+    },
+    {
+      handle: 'other-drop',
+      destination: '',
+      category: 'Caps',
+      colour: 'Sand',
+      dropSlug: 'style-002',
+      number: 20,
+      state: 'available' as const,
+    },
+  ];
+
+  it('fills in destination, category, drop, then newest order', () => {
+    const filled = fillRelatedRow({
+      current,
+      curatedHandles: ['tee-mykonos-white', 'tee-plain-black'],
+      catalog,
+      count: 4,
+      now,
+    });
+    expect(filled.map((p) => p.handle)).toEqual([
+      'tee-plain-black',
+      'tee-ibiza-black',
+      'hoodie-ibiza-black',
+      'scarf-aqua',
+    ]);
+  });
+
+  it('always fills the designed count and never repeats a group', () => {
+    const filled = fillRelatedRow({
+      current,
+      curatedHandles: ['tee-mykonos-white'],
+      catalog,
+      count: 2,
+      now,
+    });
+    expect(filled).toHaveLength(2);
+    expect(filled.map((p) => p.handle)).toEqual(['tee-ibiza-black', 'hoodie-ibiza-black']);
+    expect(filled.some((p) => p.groupId === 'tees-white')).toBe(false);
+  });
+
+  it('prefers available or upcoming over sold out', () => {
+    const filled = fillRelatedRow({
+      current,
+      curatedHandles: [],
+      catalog,
+      count: 5,
+      now,
+    });
+    expect(filled.map((p) => p.handle)).not.toContain('scarf-orange');
+    expect(filled.every((p) => p.state !== 'sold-out')).toBe(true);
   });
 });
