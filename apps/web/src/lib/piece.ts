@@ -29,6 +29,11 @@ import type { Photo, ProductText } from './sanity/types';
 import { resolveCare, resolveEditionText } from './sanity/product-text';
 import { ui } from '../content/ui';
 import { mergePieceSizes, sizesFromConnect } from './preorder/sizes';
+import {
+  destinationChipLabel,
+  pickListingPiece,
+  type GroupMember,
+} from './piece-groups';
 
 export type PieceSizeChip = {
   size: string;
@@ -48,6 +53,16 @@ export type PieceColourSwatch = {
   aria: string;
 };
 
+export type PieceDestinationChip = {
+  handle: string;
+  href: string;
+  label: string;
+  current: boolean;
+  soldOut: boolean;
+  upcoming: boolean;
+  aria: string;
+};
+
 export type WearWithCard = {
   title: string;
   href: string;
@@ -61,6 +76,19 @@ export type WearWithCard = {
 export type PiecePageData = {
   id: string;
   title: string;
+  displayTitle: string;
+  destinationLine: string;
+  destinations: PieceDestinationChip[];
+  groupTitle: string;
+  groupMembers: {
+    handle: string;
+    title: string;
+    destination: string;
+    state: EditionState;
+    priceAmount: string | null;
+    priceCurrency: string | null;
+    reference: string;
+  }[];
   handle: string;
   colour: string;
   reference: string;
@@ -159,6 +187,21 @@ type RawPiece = {
   handle?: string;
   colour?: string;
   swatch?: string;
+  destination?: string;
+  groupId?: string;
+  groupTitle?: string;
+  featuredHandle?: string;
+  groupMembers?: {
+    _id?: string;
+    title?: string;
+    destination?: string;
+    number?: number;
+    colour?: string;
+    handle?: string;
+    shopify?: { status?: string; isDeleted?: boolean };
+    opensAt?: string;
+    editionSize?: number | null;
+  }[] | null;
   reference?: string;
   lead?: string;
   body?: string;
@@ -181,6 +224,9 @@ type RawPiece = {
     colour?: string;
     phase1State?: string;
     editionSize?: number | null;
+    destination?: string;
+    groupId?: string;
+    featuredHandle?: string;
   }[] | null;
   film?: {
     eyebrow?: string;
@@ -198,6 +244,10 @@ type RawPiece = {
     pieces?: {
       title?: string;
       handle?: string;
+      destination?: string;
+      groupId?: string;
+      groupTitle?: string;
+      featuredHandle?: string;
       editionSize?: number | null;
       opensAt?: string;
       drop?: { code?: string; opensAt?: string };
@@ -261,6 +311,16 @@ type RawBundle = {
     }[] | null;
   };
   shop?: { bag?: { drawerNote?: string } };
+  pool?: {
+    handle?: string;
+    destination?: string;
+    colour?: string;
+    groupId?: string;
+    number?: number;
+    featuredHandle?: string;
+    isDeleted?: boolean;
+    title?: string;
+  }[] | null;
   nextDrop?: {
     _id?: string;
     code?: string;
@@ -375,6 +435,33 @@ function mapPiece(
     };
   });
 
+  const pool = raw.pool || [];
+  const currentDest = destinationChipLabel(p.destination, p.title);
+  const colourHref = (o: NonNullable<RawPiece['otherColours']>[number]): string => {
+    if (!o.groupId) return `/pieces/${o.handle}`;
+    const members = pool.filter((x) => x.groupId === o.groupId && x.handle);
+    const same = members.find(
+      (x) => destinationChipLabel(x.destination, x.title).toLowerCase() === currentDest.toLowerCase(),
+    );
+    if (same?.handle) return `/pieces/${same.handle}`;
+    const groupMembers: GroupMember[] = members.map((x) => ({
+      id: x.handle!,
+      handle: x.handle!,
+      number: x.number ?? 0,
+      title: x.title || '',
+      destination: x.destination,
+      groupId: x.groupId,
+      featuredHandle: x.featuredHandle,
+      visible: x.isDeleted !== true,
+      state: 'available',
+    }));
+    const picked = pickListingPiece(
+      { id: o.groupId, featuredHandle: o.featuredHandle, members: groupMembers },
+      now,
+    );
+    return `/pieces/${picked?.handle || o.handle}`;
+  };
+
   const colours: PieceColourSwatch[] = [
     {
       colour: p.colour || '',
@@ -387,7 +474,9 @@ function mapPiece(
     ...(p.otherColours || [])
       .filter((o) => o.handle && o.colour)
       .map((o) => {
-        const oc = related.get(o.handle!);
+        const href = colourHref(o);
+        const handle = href.replace('/pieces/', '');
+        const oc = related.get(handle) || related.get(o.handle!);
         const otherSold =
           !upcoming &&
           (o.phase1State === 'sold-out' ||
@@ -397,7 +486,7 @@ function mapPiece(
         return {
           colour: o.colour!,
           swatch: o.swatch || '#D6CBB5',
-          href: `/pieces/${o.handle}`,
+          href,
           current: false,
           soldOut: otherSold,
           aria: otherSold
@@ -406,6 +495,40 @@ function mapPiece(
         };
       }),
   ];
+
+  const groupMembersRaw = (p.groupMembers || []).filter((m) => m.handle);
+  const destinations: PieceDestinationChip[] =
+    groupMembersRaw.length >= 2
+      ? groupMembersRaw.map((m) => {
+          const c = related.get(m.handle!);
+          const state = c
+            ? describeEdition(
+                { ...c, editionSize: mergeEditionSize(m.editionSize, c.editionSize) },
+                m.opensAt,
+                now,
+                flags.showEditionNumbers,
+              ).state
+            : 'upcoming';
+          const label = destinationChipLabel(m.destination, m.title);
+          const sold = state === 'sold-out';
+          const coming = state === 'upcoming';
+          return {
+            handle: m.handle!,
+            href: `/pieces/${m.handle}`,
+            label,
+            current: m.handle === p.handle,
+            soldOut: sold,
+            upcoming: coming,
+            aria: coming ? `${label}, ${ui.product.destinationComing}` : sold ? `${label}, sold out` : label,
+          };
+        })
+      : [];
+  const grouped = destinations.length >= 2;
+  const displayTitle = grouped ? p.groupTitle || p.title : p.title;
+  const destinationLine = grouped ? destinationChipLabel(p.destination, p.title) : '';
+  const siblings = new Set(
+    grouped ? groupMembersRaw.map((m) => m.handle!).filter((h) => h !== p.handle) : [],
+  );
 
   const filmSrc = p.film || defaults?.filmDefault;
   // Seed/design gallery for upcoming boards; used when Sanity gallery is empty.
@@ -443,6 +566,32 @@ function mapPiece(
   return {
     id: p._id || `piece-${p.handle}`,
     title: p.title,
+    displayTitle,
+    destinationLine,
+    destinations,
+    groupTitle: p.groupTitle || '',
+    groupMembers: grouped
+      ? groupMembersRaw.map((m) => {
+          const c = related.get(m.handle!);
+          const state = c
+            ? describeEdition(
+                { ...c, editionSize: mergeEditionSize(m.editionSize, c.editionSize) },
+                m.opensAt,
+                now,
+                flags.showEditionNumbers,
+              ).state
+            : 'upcoming';
+          return {
+            handle: m.handle!,
+            title: m.title || m.handle!,
+            destination: destinationChipLabel(m.destination, m.title),
+            state,
+            priceAmount: c?.price?.amount ?? null,
+            priceCurrency: c?.price?.currency ?? null,
+            reference: '',
+          };
+        })
+      : [],
     handle: p.handle,
     colour: p.colour || '',
     reference: p.reference || '',
@@ -507,11 +656,20 @@ function mapPiece(
     wearWith: p.wearWith?.pieces?.length
       ? {
           photo: p.wearWith.photo || null,
-          cards: mapWearCards(p.wearWith.pieces, related, now, flags),
+          cards: mapWearCards(
+            (p.wearWith.pieces || []).filter((w) => w.handle && !siblings.has(w.handle)),
+            related,
+            now,
+            flags,
+          ),
         }
       : null,
     keepExploring: (defaults?.keepExploring || [])
       .filter((k) => k.label && k.href && !isHiddenListingHref(k.href))
+      .filter((k) => {
+        const m = k.href!.match(/^\/pieces\/([^/?#]+)/);
+        return !m || !siblings.has(m[1]!);
+      })
       .map((k) => ({
         label: k.label!,
         href: k.href!,
@@ -597,6 +755,8 @@ export async function loadPiece(
     const relatedHandles = [
       ...(raw.piece.otherColours || []).map((o) => o.handle).filter(Boolean),
       ...(raw.piece.wearWith?.pieces || []).map((p) => p.handle).filter(Boolean),
+      ...(raw.piece.groupMembers || []).map((p) => p.handle).filter(Boolean),
+      ...(raw.pool || []).map((p) => p.handle).filter(Boolean),
     ] as string[];
     const handles = [...new Set([handle, ...relatedHandles])];
     const provider = createCommerceProvider({

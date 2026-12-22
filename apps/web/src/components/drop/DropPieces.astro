@@ -58,6 +58,11 @@ const { drop: d } = Astro.props;
               {piece.title}
             </h2>
             {
+              piece.destinationsLine ? (
+                <p class="s-eb" style="margin: 0; color: #615D55">{piece.destinationsLine}</p>
+              ) : null
+            }
+            {
               piece.price ? (
                 <p class="s-price" style="margin: 0; font-size: 19px">
                   {piece.price}

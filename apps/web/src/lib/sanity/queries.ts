@@ -21,9 +21,14 @@ export const effectiveOpensAtProjection = `"opensAt": select(
 )`;
 
 const pieceCardProjection = `{
+  _id,
   title,
   "handle": coalesce(product->store.slug.current, handle.current),
-  number, colour, swatch, cardStory, phase1State, editionSize,
+  number, colour, swatch, cardStory, phase1State, editionSize, destination,
+  "groupId": group._ref,
+  "groupTitle": group->title,
+  "featuredId": group->featured._ref,
+  "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current),
   "cardPhoto": cardPhoto${photoProjection},
   "gallery0": gallery[0]${photoProjection},
   ${effectiveOpensAtProjection},
@@ -139,7 +144,17 @@ export const pieceQuery = `{
       options[]{name, values},
       "variants": variants[]->store{gid, title, option1, option2, option3, isDeleted}
     },
-    number, colour, swatch, reference, cardStory, lead, body, facts, sizeGuide, care, editionSize,
+    number, colour, swatch, reference, cardStory, lead, body, facts, sizeGuide, care, editionSize, destination,
+    "groupId": group._ref,
+    "groupTitle": group->title,
+    "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current),
+    "groupMembers": *[_type == "piece" && defined(^.group._ref) && group._ref == ^.group._ref] | order(number asc){
+      _id, title, destination, number, colour,
+      "handle": coalesce(product->store.slug.current, handle.current),
+      "shopify": product->store{status, isDeleted},
+      ${effectiveOpensAtProjection},
+      editionSize, phase1State
+    },
     sizeFitText[]{_key, _type, style, listItem, level, markDefs[]{_key, _type, href}, children[]{_key, _type, text, marks}},
     careText[]{_key, _type, style, listItem, level, markDefs[]{_key, _type, href}, children[]{_key, _type, text, marks}},
     "editionText": coalesce(editionText, *[_id == "siteSettings"][0].pieceDefaults.editionText),
@@ -148,18 +163,25 @@ export const pieceQuery = `{
     ${effectiveOpensAtProjection},
     drop->{_id, code, name, "slug": slug.current, opensAt, showCountdown},
     category->{name, "slug": slug.current},
-    otherColours[]->{title, "handle": coalesce(product->store.slug.current, handle.current), swatch, colour, phase1State, editionSize},
+    otherColours[]->{title, "handle": coalesce(product->store.slug.current, handle.current), swatch, colour, phase1State, editionSize, destination, "groupId": group._ref, "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current)},
     film{eyebrow, title, text, caption, poster${photoProjection}, "videoUrl": video.asset->url, "captionsUrl": captionsVtt.asset->url},
     wearWith{
       photo${photoProjection},
-      pieces[]->{title, "handle": coalesce(product->store.slug.current, handle.current), editionSize, ${effectiveOpensAtProjection}, drop->{code, opensAt}, "gallery0": gallery[0]${photoProjection}, cardPhoto${photoProjection}, phase1State, "shopify": product->store{status, isDeleted, gid}}
+      pieces[]->{title, "handle": coalesce(product->store.slug.current, handle.current), editionSize, destination, "groupId": group._ref, "groupTitle": group->title, "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current), ${effectiveOpensAtProjection}, drop->{code, opensAt}, "gallery0": gallery[0]${photoProjection}, cardPhoto${photoProjection}, phase1State, "shopify": product->store{status, isDeleted, gid}}
     },
     phase1State,
     ${seoProjection}
   },
   "defaults": ${siteSettingsDefaults},
   "shop": *[_id == "shopPages"][0]{bag{drawerNote}},
-  "nextDrop": *[_type == "drop" && opensAt > $now] | order(opensAt asc)[0]{_id, code, name, "slug": slug.current, opensAt}
+  "nextDrop": *[_type == "drop" && opensAt > $now] | order(opensAt asc)[0]{_id, code, name, "slug": slug.current, opensAt},
+  "pool": *[_type == "piece"]{
+    title, destination, colour, number,
+    "handle": coalesce(product->store.slug.current, handle.current),
+    "groupId": group._ref,
+    "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current),
+    "isDeleted": product->store.isDeleted
+  }
 }`;
 
 /** `/pieces` */

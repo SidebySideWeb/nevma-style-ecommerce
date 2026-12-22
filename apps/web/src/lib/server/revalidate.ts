@@ -147,6 +147,8 @@ export async function pathsForSanityDoc(body: SanityHookBody): Promise<string[]>
       if (id) paths.push(...(await dropPiecePaths(id)));
       return paths;
     }
+    case 'pieceGroup':
+      return ['/', '/pieces'];
     case 'category':
       return slug
         ? [`/categories/${slug}`, '/pieces', '/']

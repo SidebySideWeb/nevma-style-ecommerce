@@ -103,6 +103,10 @@ export const ui = {
     sizeGuide: 'Size guide',
     colour: 'Colour',
     size: 'Size',
+    destination: 'Destination',
+    destinationComing: 'Coming',
+    destinations: (n: number) => (n === 1 ? '1 destination' : `${n} destinations`),
+    fromPrice: (price: string) => `From ${price}`,
     /** Upcoming PDP: colours/sizes visible, not selectable, no stock. */
     sizesReferenceNote: 'Shown for reference. Sizes open with the drop.',
 

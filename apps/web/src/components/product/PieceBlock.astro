@@ -33,7 +33,7 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
 }
 ---
 
-<section aria-label={p.title} style="position: relative" data-block="piece" data-piece-root data-handle={p.handle} data-piece-id={p.id} data-price={p.priceLabel} data-drop-code={p.dropCode} data-drawer-note={p.drawerNoteTemplate} data-show-numbers={p.showEditionNumbers ? '1' : '0'}>
+<section aria-label={p.displayTitle} style="position: relative" data-block="piece" data-piece-root data-handle={p.handle} data-piece-id={p.id} data-price={p.priceLabel} data-drop-code={p.dropCode} data-drawer-note={p.drawerNoteTemplate} data-show-numbers={p.showEditionNumbers ? '1' : '0'} data-upcoming={p.upcoming ? '1' : '0'} data-sold-out={p.soldOut ? '1' : '0'}>
   <ul class="s-gal" aria-label={ui.product.photosOf(p.title)} style="list-style: none; margin: 0; padding: 0">
     {
       p.gallery.map((photo, i) => {
@@ -92,8 +92,9 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
       <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px">
         <div style="display: flex; flex-direction: column; gap: 8px">
           <p class="s-eb">{p.eyebrow}</p>
-          <h1 class="s-name" style="margin: 0; font-size: 19px; letter-spacing: 0.2em; line-height: 1.45">{p.title}</h1>
-          <p class="s-price" style="margin: 0; font-size: 17px">{p.priceLabel}</p>
+          <h1 class="s-name" style="margin: 0; font-size: 19px; letter-spacing: 0.2em; line-height: 1.45" data-piece-title>{p.displayTitle}</h1>
+          {p.destinationLine ? <p class="s-eb" style="margin: 0; color: #615D55" data-piece-destination>{p.destinationLine}</p> : null}
+          <p class="s-price" style="margin: 0; font-size: 17px" data-piece-price>{p.priceLabel}</p>
         </div>
         <button
           type="button"
@@ -163,6 +164,29 @@ function gallerySrc(photo: (typeof p.gallery)[number], i: number): string | null
               ><span class="s-disp" style="font-size: 26px; letter-spacing: 0.04em; font-variant-numeric: tabular-nums">{p.countdown.time}</span
               ><span class="s-eb" style="font-size: 9.5px">{ui.home.gmt}</span></span
             >
+          </div>
+        ) : null
+      }
+
+      {
+        p.destinations.length ? (
+          <div style="display: flex; flex-direction: column; gap: 12px" data-destination-wrap>
+            <p class="s-eb" style="color: #0B0B0C" id="destination-label">{ui.product.destination}</p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap" role="list" aria-labelledby="destination-label">
+              {p.destinations.map((d) => (
+                <a
+                  href={d.href}
+                  class:list={['s-chip', { out: d.soldOut }]}
+                  role="listitem"
+                  aria-current={d.current ? 'true' : undefined}
+                  aria-label={d.aria}
+                  data-destination={d.handle}
+                  style={d.current ? 'outline: 1px solid #0B0B0C' : undefined}
+                >
+                  {d.label}{d.upcoming ? ` · ${ui.product.destinationComing}` : ''}
+                </a>
+              ))}
+            </div>
           </div>
         ) : null
       }

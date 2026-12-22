@@ -278,11 +278,118 @@ function initFilm() {
   }
 }
 
+function sizeQuery(): string {
+  return new URLSearchParams(location.search).get('size') || '';
+}
+
+function destinationHref(handle: string, sizes: { size: string }[]): string {
+  const size = sizeQuery();
+  const keep = size && sizes.some((s) => s.size === size);
+  return keep ? `/pieces/${handle}?size=${encodeURIComponent(size)}` : `/pieces/${handle}`;
+}
+
+async function swapDestination(root: HTMLElement, handle: string) {
+  const y = window.scrollY;
+  const res = await fetch(`/api/piece/${encodeURIComponent(handle)}`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!res.ok) {
+    location.assign(`/pieces/${handle}`);
+    return;
+  }
+  const data = (await res.json()) as {
+    id: string;
+    handle: string;
+    displayTitle: string;
+    destinationLine: string;
+    priceLabel: string;
+    upcoming: boolean;
+    soldOut: boolean;
+    stockLine: string;
+    stockSubline: string;
+    gallery: { src: string | null; alt: string; position: string }[];
+    sizes: { size: string; variantId: string; qty: number; soldOut: boolean; aria: string }[];
+    destinations: { handle: string; href: string; label: string; current: boolean; soldOut: boolean; upcoming: boolean; aria: string }[];
+  };
+  if (String(data.upcoming) !== (root.dataset.upcoming === '1' ? 'true' : 'false') || String(data.soldOut) !== (root.dataset.soldOut === '1' ? 'true' : 'false')) {
+    location.assign(destinationHref(handle, data.sizes || []));
+    return;
+  }
+
+  root.dataset.handle = data.handle;
+  root.dataset.pieceId = data.id;
+  root.dataset.price = data.priceLabel;
+  const title = root.querySelector('[data-piece-title]');
+  if (title) title.textContent = data.displayTitle;
+  const dest = root.querySelector('[data-piece-destination]');
+  if (dest) dest.textContent = data.destinationLine;
+  const price = root.querySelector('[data-piece-price]');
+  if (price) price.textContent = data.priceLabel;
+  root.setAttribute('aria-label', data.displayTitle);
+
+  const galleryImgs = [...root.querySelectorAll<HTMLImageElement>('.s-gal img')];
+  data.gallery.forEach((g, i) => {
+    const img = galleryImgs[i];
+    if (img && g.src) {
+      img.src = g.src;
+      img.alt = g.alt;
+      img.style.objectPosition = g.position;
+    }
+  });
+
+  const stock = root.querySelector('strong');
+  if (stock && data.stockLine) stock.textContent = data.stockLine;
+
+  const sizeWrap = root.querySelector('[data-size-chips]');
+  if (sizeWrap) {
+    sizeWrap.innerHTML = data.sizes
+      .map(
+        (s) =>
+          `<button type="button" class="s-chip${s.soldOut ? ' out' : ''}" aria-pressed="false" aria-disabled="${s.soldOut ? 'true' : 'false'}" aria-label="${s.aria}" data-size="${s.size}" data-variant="${s.variantId}" data-qty="${s.qty}"${s.soldOut ? ' disabled' : ''}>${s.size}</button>`,
+      )
+      .join('');
+  }
+
+  const destWrap = root.querySelector('[data-destination-wrap] [role="list"]');
+  if (destWrap) {
+    destWrap.innerHTML = data.destinations
+      .map((d) => {
+        const label = d.upcoming ? `${d.label} · Coming` : d.label;
+        const current = d.current ? ' aria-current="true" style="outline: 1px solid #0B0B0C"' : '';
+        return `<a href="${destinationHref(d.handle, data.sizes)}" class="s-chip${d.soldOut ? ' out' : ''}" role="listitem"${current} aria-label="${d.aria}" data-destination="${d.handle}">${label}</a>`;
+      })
+      .join('');
+    bindDestinations(root);
+  }
+
+  const form = root.querySelector('[data-buy-form]');
+  if (form) form.replaceWith(form.cloneNode(true));
+  initBuy(root);
+
+  const next = destinationHref(data.handle, data.sizes);
+  history.replaceState(null, '', next);
+  window.scrollTo(0, y);
+}
+
+function bindDestinations(root: HTMLElement) {
+  for (const a of root.querySelectorAll<HTMLAnchorElement>('[data-destination]')) {
+    const size = sizeQuery();
+    if (size) a.href = `${a.getAttribute('href')?.split('?')[0]}?size=${encodeURIComponent(size)}`;
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const handle = a.dataset.destination;
+      if (handle) void swapDestination(root, handle);
+    });
+  }
+}
+
 function init() {
   const root = document.querySelector<HTMLElement>('[data-piece-root]');
   if (root) {
     initBuy(root);
     initWishlist(root);
+    bindDestinations(root);
   }
   initFilm();
   initPreorder();

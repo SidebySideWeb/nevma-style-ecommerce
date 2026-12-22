@@ -17,6 +17,7 @@ import { ui } from '../../content/ui';
 import {
   absoluteUrl,
   photoShareUrl,
+  productGroupJsonLd,
   productJsonLd,
   seoShareImageUrl,
   shouldNoindex,
@@ -64,7 +65,7 @@ const ogImage =
   photoShareUrl(piece.gallery[0]) ||
   seoShareImageUrl(chrome.seo);
 const canonical = `/pieces/${piece.handle}`;
-const jsonLd = productJsonLd({
+const productLd = productJsonLd({
   name: piece.title,
   description,
   url: absoluteUrl(canonical),
@@ -74,6 +75,23 @@ const jsonLd = productJsonLd({
   priceCurrency: piece.priceCurrency,
   state: piece.state,
 });
+const jsonLd = piece.groupMembers.length
+  ? [
+      productLd,
+      productGroupJsonLd({
+        name: piece.groupTitle || piece.displayTitle,
+        url: absoluteUrl(canonical),
+        variants: piece.groupMembers.map((m) => ({
+          name: m.title,
+          url: absoluteUrl(`/pieces/${m.handle}`),
+          sku: m.handle,
+          priceAmount: m.priceAmount,
+          priceCurrency: m.priceCurrency,
+          state: m.state,
+        })),
+      }),
+    ]
+  : productLd;
 ---
 
 <Base

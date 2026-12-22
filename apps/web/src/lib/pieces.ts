@@ -20,6 +20,15 @@ import { sanityConfigured, sanityFetch } from './sanity/client';
 import { piecesQuery } from './sanity/queries';
 import type { Photo } from './sanity/types';
 import { hasPhotoImage, pickCardPhoto, TONE_BG } from './sanity/image';
+import {
+  bestGroupState,
+  collapseByGroup,
+  formatGroupPrice,
+  toGroupMember,
+  type GroupMember,
+  type GroupRawFields,
+} from './piece-groups';
+import { formatSitePrice } from './commerce/format';
 import { ui } from '../content/ui';
 
 export type PiecesFilter = 'all' | 'available' | 'coming' | 'sold-out';
@@ -49,6 +58,7 @@ export type PiecesRow = {
   hasImage: boolean;
   indexPlaceholder: string;
   galleryPlaceholder: string;
+  destinationsLine: string;
 };
 
 export type PiecesPageData = {
@@ -65,7 +75,7 @@ export type PiecesPageData = {
   seo: { title?: string; description?: string; noindex?: boolean };
 };
 
-type RawPiece = {
+type RawPiece = GroupRawFields & {
   title?: string;
   handle?: string;
   number?: number;
@@ -233,8 +243,42 @@ function buildRows(
         hasImage,
         indexPlaceholder: ui.pieces.photo,
         galleryPlaceholder: ui.pieces.photoTitle(title),
+        destinationsLine: '',
       };
     });
+}
+
+function collapsePiecesRows(
+  rows: PiecesRow[],
+  rawPieces: RawPiece[],
+  commerce: Map<string, PieceCommerce>,
+  now: number,
+  filter: PiecesFilter,
+): PiecesRow[] {
+  const rawByHandle = new Map(rawPieces.filter((p) => p.handle).map((p) => [p.handle!, p]));
+  const meta = new Map<string, GroupMember>();
+  for (const row of rows) {
+    const m = toGroupMember(rawByHandle.get(row.handle) || {}, row.edition.state, commerce.get(row.handle)?.price?.amount);
+    if (m) meta.set(row.handle, m);
+  }
+  const prefer =
+    filter === 'all' ? undefined : (m: GroupMember) => filterBucket(m.state) === filter;
+  const { rows: collapsed, membersByGroup } = collapseByGroup(rows, meta, now, prefer);
+  return collapsed.map((row) => {
+    const gid = meta.get(row.handle)?.groupId;
+    const members = gid ? membersByGroup.get(gid) || [] : [];
+    if (members.length < 2) return row;
+    const best = bestGroupState(members.map((m) => m.state));
+    const bucket = filterBucket(best);
+    return {
+      ...row,
+      destinationsLine: ui.product.destinations(members.length),
+      filter: bucket,
+      priceLabel: formatGroupPrice(row.priceLabel, members, formatSitePrice, ui.product.fromPrice) || row.priceLabel,
+      edition: { ...row.edition, state: best },
+      imgFilter: best === 'sold-out' ? 'grayscale(1) contrast(0.9)' : 'none',
+    };
+  });
 }
 
 function mapPieces(
@@ -245,7 +289,8 @@ function mapPieces(
   view: PiecesView,
   flags: DisplayFlags = HIDDEN_DISPLAY,
 ): PiecesPageData {
-  const rows = buildRows(raw.pieces || [], commerce, now, flags);
+  const built = buildRows(raw.pieces || [], commerce, now, flags);
+  const rows = collapsePiecesRows(built, raw.pieces || [], commerce, now, filter);
   const counts = {
     all: rows.length,
     available: rows.filter((r) => r.filter === 'available').length,

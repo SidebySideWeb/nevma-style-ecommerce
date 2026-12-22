@@ -41,6 +41,7 @@ const alt = p.photo?.alt || '';
       <h2 class="s-name" style="margin: 0; font-size: clamp(18px, 1.6vw, 24px); letter-spacing: 0.22em"
         >{p.title}</h2
       >
+      {p.destinationsLine ? <p class="s-eb" style="margin: 0; color: #615D55">{p.destinationsLine}</p> : null}
       <p class="s-price" style="margin: 0; font-size: 19px">{p.priceLabel}</p>
       <p style="margin: 0; color: #3E3B35">{p.cardStory}</p>
       <div style="display: flex; flex-direction: column; gap: 10px; padding-block: 16px; border-block: 1px solid #CFC7B8">

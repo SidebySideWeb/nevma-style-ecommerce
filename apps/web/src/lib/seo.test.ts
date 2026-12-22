@@ -3,6 +3,7 @@ import {
   absoluteUrl,
   availabilityUrl,
   organizationJsonLd,
+  productGroupJsonLd,
   productJsonLd,
   shouldNoindex,
   websiteJsonLd,
@@ -50,5 +51,25 @@ describe('seo helpers', () => {
     expect(product['@type']).toBe('Product');
     expect((product.offers as { availability: string }).availability).toContain('InStock');
     expect((product.offers as { price: string }).price).toBe('120.00');
+  });
+
+  it('builds ProductGroup JSON-LD with destination and size variants', () => {
+    const group = productGroupJsonLd({
+      name: 'Concrete Dreams · Hoodie · Black',
+      url: 'https://style.nevma.test/pieces/hoodie-ny',
+      variants: [
+        {
+          name: 'Hoodie · Black (New York)',
+          url: 'https://style.nevma.test/pieces/hoodie-ny',
+          state: 'available',
+          priceAmount: '180.00',
+          priceCurrency: 'EUR',
+        },
+      ],
+    });
+    expect(group['@type']).toBe('ProductGroup');
+    expect(group.variesBy).toEqual(['destination', 'https://schema.org/size']);
+    expect(Array.isArray(group.hasVariant)).toBe(true);
+    expect((group.hasVariant as { '@type': string }[])[0]!['@type']).toBe('Product');
   });
 });

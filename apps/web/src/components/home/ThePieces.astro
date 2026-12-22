@@ -60,6 +60,7 @@ const { pieces: p, opensAt } = Astro.props;
               >
                 <span class="s-name" style="font-size: 13.5px">
                   {card.title}
+                  {card.destinationsLine ? <span style="display: block; font-size: 12px; color: #615D55">{card.destinationsLine}</span> : null}
                 </span>
                 <PiecePrice
                   server:defer

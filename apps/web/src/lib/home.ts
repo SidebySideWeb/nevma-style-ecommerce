@@ -22,6 +22,16 @@ import { sanityConfigured, sanityFetch } from './sanity/client';
 import { homeQuery } from './sanity/queries';
 import type { Photo } from './sanity/types';
 import { pickCardPhoto } from './sanity/image';
+import {
+  bestGroupState,
+  collapseByGroup,
+  formatGroupPrice,
+  pickListingPiece,
+  toGroupMember,
+  type GroupMember,
+  type GroupRawFields,
+} from './piece-groups';
+import { formatSitePrice } from './commerce/format';
 import { ui } from '../content/ui';
 
 export type HomePieceCard = {
@@ -36,6 +46,7 @@ export type HomePieceCard = {
   ariaLabel: string;
   edition: ReturnType<typeof describeEdition>;
   price: string;
+  destinationsLine: string;
 };
 
 export type HomeTeaser = {
@@ -125,7 +136,7 @@ export type HomePageData = {
   };
 };
 
-type RawPiece = {
+type RawPiece = GroupRawFields & {
   title?: string;
   handle?: string;
   editionSize?: number | null;
@@ -304,8 +315,37 @@ function buildCards(
         ariaLabel: cardAria(title, price, edition),
         edition,
         price,
+        destinationsLine: '',
       };
     });
+}
+
+function collapseHomeCards(
+  cards: HomePieceCard[],
+  rawPieces: RawPiece[],
+  commerce: Map<string, PieceCommerce>,
+  now: number,
+): HomePieceCard[] {
+  const rawByHandle = new Map(rawPieces.filter((p) => p.handle).map((p) => [p.handle!, p]));
+  const meta = new Map<string, GroupMember>();
+  for (const card of cards) {
+    const m = toGroupMember(rawByHandle.get(card.handle) || {}, card.edition.state, commerce.get(card.handle)?.price?.amount);
+    if (m) meta.set(card.handle, m);
+  }
+  const { rows: collapsed, membersByGroup } = collapseByGroup(cards, meta, now);
+  return collapsed.map((card) => {
+    const gid = meta.get(card.handle)?.groupId;
+    const members = gid ? membersByGroup.get(gid) || [] : [];
+    if (members.length < 2) return card;
+    const best = bestGroupState(members.map((m) => m.state));
+    return {
+      ...card,
+      destinationsLine: ui.product.destinations(members.length),
+      price: formatGroupPrice(card.price, members, formatSitePrice, ui.product.fromPrice) || card.price,
+      edition: { ...card.edition, state: best },
+      filter: best === 'sold-out' ? 'grayscale(1) contrast(0.9)' : 'none',
+    };
+  });
 }
 
 /** Design-matching home when Sanity is offline. */
@@ -530,11 +570,12 @@ function mapHome(
 
   const drop = page.hero.drop;
   const opensAt = drop.opensAt;
-  const cards = buildCards(drop.pieces || [], commerce, opensAt, now, flags);
-  if (!cards.length) return homeFallback;
+  const allCards = buildCards(drop.pieces || [], commerce, opensAt, now, flags);
+  if (!allCards.length) return homeFallback;
+  const cards = collapseHomeCards(allCards, drop.pieces || [], commerce, now);
 
   const totals = dropTotals(
-    cards.map((c) => ({ left: c.edition.left, editionSize: c.edition.size })),
+    allCards.map((c) => ({ left: c.edition.left, editionSize: c.edition.size })),
   );
   const dropOpenMs = opensAt ? Date.parse(opensAt) : NaN;
   const dropIsOpen = !Number.isNaN(dropOpenMs) && dropOpenMs <= now;
@@ -545,7 +586,24 @@ function mapHome(
       ? 'Available now'
       : ui.stock.soldOut;
   const heroHandle = page.hero.piece?.handle || cards[0]!.handle;
-  const heroCard = cards.find((c) => c.handle === heroHandle) || cards[0]!;
+  const heroMeta = (drop.pieces || []).find((p) => p.handle === heroHandle);
+  const heroGroupId = heroMeta?.groupId;
+  let heroCard = allCards.find((c) => c.handle === heroHandle) || cards[0]!;
+  if (heroGroupId) {
+    const members = allCards
+      .map((c) => {
+        const raw = (drop.pieces || []).find((p) => p.handle === c.handle);
+        return raw ? toGroupMember(raw, c.edition.state, commerce.get(c.handle)?.price?.amount) : null;
+      })
+      .filter((m): m is GroupMember => !!m && m.groupId === heroGroupId);
+    const picked = pickListingPiece(
+      { id: heroGroupId, featuredHandle: heroMeta?.featuredHandle, members },
+      now,
+    );
+    heroCard = allCards.find((c) => c.handle === picked?.handle) || heroCard;
+  } else {
+    heroCard = cards.find((c) => c.handle === heroHandle) || heroCard;
+  }
   const heroPhoto = page.hero.photo || heroCard.photo;
 
   const next = page.next?.drop;
@@ -567,8 +625,17 @@ function mapHome(
           dropId: next._id || `drop.${next.slug || 'style-002'}`,
           showCountdown: Boolean(next.showCountdown) && flags.showDropDates,
           comingSoon: Boolean(next.showCountdown) && !flags.showDropDates,
-          teasers: (next.pieces || []).slice(0, 3).map((p, i) => ({
-            label: teaserLabel(p.title || ''),
+          teasers: collapseHomeCards(
+            buildCards(next.pieces || [], commerce, next.opensAt, now, flags),
+            next.pieces || [],
+            commerce,
+            now,
+          )
+            .slice(0, 3)
+            .map((card, i) => {
+            const p = (next.pieces || []).find((x) => x.handle === card.handle) || {};
+            return {
+            label: teaserLabel(card.title || p.title || ''),
             index: String(i + 1).padStart(2, '0'),
             photo: page.next?.teasers?.[i] || {
               placeholder: ['overshirt', 'cap', 'silk square'][i] || 'piece',
@@ -578,7 +645,8 @@ function mapHome(
             editionSize: flags.showEditionNumbers
               ? editionSizeOf({ editionSize: p.editionSize })
               : null,
-          })),
+            };
+          }),
         }
       : null;
 

@@ -16,6 +16,15 @@ import { lineTextToHtml } from './sanity/prose';
 import type { Photo, Prose } from './sanity/types';
 import { pickCardPhoto } from './sanity/image';
 import { buildSizeRow, type SizeRow } from './size-row';
+import {
+  bestGroupState,
+  collapseByGroup,
+  formatGroupPrice,
+  toGroupMember,
+  type GroupMember,
+  type GroupRawFields,
+} from './piece-groups';
+import { formatSitePrice } from './commerce/format';
 import { ui } from '../content/ui';
 
 export type DropPieceRow = {
@@ -39,6 +48,7 @@ export type DropPieceRow = {
   ctaHref: string;
   ctaLabel: string;
   ctaClass: string;
+  destinationsLine: string;
 };
 
 export type DropPageData = {
@@ -68,7 +78,7 @@ export type DropPageData = {
   seo: { title?: string; description?: string; noindex?: boolean };
 };
 
-type RawPiece = {
+type RawPiece = GroupRawFields & {
   title?: string;
   handle?: string;
   number?: number;
@@ -205,8 +215,53 @@ function buildRows(
         ctaHref: `/pieces/${handle}`,
         ctaLabel: ui.drop.viewThePiece,
         ctaClass: soldOut ? 's-btn s-btn-o' : 's-btn s-btn-p',
+        destinationsLine: '',
       };
     });
+}
+
+function collapseDropRows(
+  rows: DropPieceRow[],
+  rawPieces: RawPiece[],
+  commerce: Map<string, PieceCommerce>,
+  now: number,
+): DropPieceRow[] {
+  const rawByHandle = new Map(rawPieces.filter((p) => p.handle).map((p) => [p.handle!, p]));
+  const meta = new Map<string, GroupMember>();
+  for (const row of rows) {
+    const raw = rawByHandle.get(row.handle) || {};
+    const m = toGroupMember(raw, row.edition.state, commerce.get(row.handle)?.price?.amount);
+    if (m) meta.set(row.handle, m);
+  }
+  const { rows: collapsed, membersByGroup } = collapseByGroup(rows, meta, now);
+  return collapsed.map((row, i) => {
+    const gid = meta.get(row.handle)?.groupId;
+    const members = gid ? membersByGroup.get(gid) || [] : [];
+    const indexLabel = row.pieceIndexLabel
+      ? ui.drop.pieceOf(pad2(i + 1), pad2(collapsed.length))
+      : '';
+    if (members.length < 2) {
+      return {
+        ...row,
+        flip: i % 2 === 1,
+        destinationsLine: '',
+        pieceIndexLabel: indexLabel,
+      };
+    }
+    const best = bestGroupState(members.map((m) => m.state));
+    const price = formatGroupPrice(row.price, members, formatSitePrice, ui.product.fromPrice);
+    return {
+      ...row,
+      flip: i % 2 === 1,
+      destinationsLine: ui.product.destinations(members.length),
+      pieceIndexLabel: indexLabel,
+      price,
+      edition: { ...row.edition, state: best },
+      filter: best === 'sold-out' ? 'grayscale(1) contrast(0.9)' : 'none',
+      upcoming: best === 'upcoming',
+      ctaClass: best === 'sold-out' ? 's-btn s-btn-o' : 's-btn s-btn-p',
+    };
+  });
 }
 
 function mapDrop(
@@ -220,16 +275,17 @@ function mapDrop(
 
   const opensMs = Date.parse(d.opensAt);
   const upcoming = !Number.isNaN(opensMs) && opensMs > now;
-  const pieces = buildRows(d.pieces || [], commerce, d.opensAt, now, upcoming, flags);
+  const allRows = buildRows(d.pieces || [], commerce, d.opensAt, now, upcoming, flags);
+  const pieces = collapseDropRows(allRows, d.pieces || [], commerce, now);
   const totals = dropTotals(
-    pieces.map((p) => ({ left: p.edition.left, editionSize: p.edition.size })),
+    allRows.map((p) => ({ left: p.edition.left, editionSize: p.edition.size })),
   );
-  const sized = pieces
+  const sized = allRows
     .map((p) => editionSizeOf({ editionSize: p.edition.size }))
     .filter((n): n is number => n != null);
   // Only show "N each" when every piece shares the same edition size.
   const editionSize =
-    sized.length === pieces.length && pieces.length > 0 && sized.every((n) => n === sized[0])
+    sized.length === allRows.length && allRows.length > 0 && sized.every((n) => n === sized[0])
       ? sized[0]!
       : null;
 

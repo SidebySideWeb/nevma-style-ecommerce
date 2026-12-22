@@ -242,6 +242,27 @@ Use this when the drop is already open (or will open) but one colourway should w
 
 Checklist: drop open → piece `opensAt` later → Headless off until then → after open, buy box + one “is open” email.
 
+### 6.5 Product groups and destinations
+
+Pieces of the **same type and colour** (for example every black hoodie) can show as **one product** with a Destination choice. Shopify stays one product per destination and colour.
+
+Until the hosted Studio is updated, edit groups in the **local Studio** from the preview branch (`pnpm --filter studio dev`).
+
+1. Studio → **Pieces** → **Product groups** → Create. Title like `Concrete Dreams · Hoodie · Black`.
+2. Open each piece in that set → **Group** → pick the group. Fill **Destination** (e.g. `New York`). Two pieces in one group cannot share a destination.
+3. Optional: on the group, set **Shown in listings** to one piece. Leave it empty and the site picks one available or upcoming piece, the same one all day (UTC).
+4. Publish the group and the pieces.
+
+A bootstrap script can create the groups from category + colour. It is a dry run until someone confirms a write.
+
+### 6.6 Undo product groups (fallback)
+
+Work on the **preview branch**. Do not merge or deploy production until that is approved.
+
+1. **Undo script** (preferred): `pnpm --filter studio exec tsx scripts/remove-piece-groups.ts` (dry run), then `--write` after you confirm. It reads `backups/piece-groups-log.json`, unsets `group`, unsets `destination` only where the create script filled it, and deletes the created groups. If the log is missing it unsets `group` on every piece and deletes every `pieceGroup`; destinations stay.
+2. **Sanity document history**: open the piece or group in Studio → review / restore an earlier revision.
+3. **Restore the backup** (only with an explicit OK): `npx sanity dataset import backups/production-before-groups.tar.gz production --replace`.
+
 ---
 
 ## 7. Drops and collections

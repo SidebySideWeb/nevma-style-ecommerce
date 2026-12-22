@@ -18,6 +18,15 @@ import { categoryQuery } from './sanity/queries';
 import type { Photo } from './sanity/types';
 import { hasPhotoImage, pickCardPhoto, TONE_BG } from './sanity/image';
 import { filterBucket } from './pieces';
+import {
+  bestGroupState,
+  collapseByGroup,
+  formatGroupPrice,
+  toGroupMember,
+  type GroupMember,
+  type GroupRawFields,
+} from './piece-groups';
+import { formatSitePrice } from './commerce/format';
 import { ui } from '../content/ui';
 
 export type CategoryChip = {
@@ -51,6 +60,7 @@ export type CategoryPieceCard = {
   tag: string;
   meterWithDrop: string;
   archiveLine: string;
+  destinationsLine: string;
 };
 
 export type ComingPieceData = {
@@ -78,7 +88,7 @@ export type CategoryPageData = {
   seo: { title?: string; description?: string; noindex?: boolean };
 };
 
-type RawPiece = {
+type RawPiece = GroupRawFields & {
   title?: string;
   handle?: string;
   number?: number;
@@ -215,7 +225,36 @@ function toCard(
     tag: edition.cardTag,
     meterWithDrop: ui.category.moreMeter(edition.stockLine, code),
     archiveLine: ui.category.archiveLine(code, edition.meterLine),
+    destinationsLine: '',
   };
+}
+
+function collapseCategoryCards(
+  cards: CategoryPieceCard[],
+  rawPieces: RawPiece[],
+  commerce: Map<string, PieceCommerce>,
+  now: number,
+): CategoryPieceCard[] {
+  const rawByHandle = new Map(rawPieces.filter((p) => p.handle).map((p) => [p.handle!, p]));
+  const meta = new Map<string, GroupMember>();
+  for (const card of cards) {
+    const m = toGroupMember(rawByHandle.get(card.handle) || {}, card.edition.state, commerce.get(card.handle)?.price?.amount);
+    if (m) meta.set(card.handle, m);
+  }
+  const { rows: collapsed, membersByGroup } = collapseByGroup(cards, meta, now);
+  return collapsed.map((card) => {
+    const gid = meta.get(card.handle)?.groupId;
+    const members = gid ? membersByGroup.get(gid) || [] : [];
+    if (members.length < 2) return card;
+    const best = bestGroupState(members.map((m) => m.state));
+    return {
+      ...card,
+      destinationsLine: ui.product.destinations(members.length),
+      priceLabel: formatGroupPrice(card.priceLabel, members, formatSitePrice, ui.product.fromPrice) || card.priceLabel,
+      edition: { ...card.edition, state: best },
+      imgFilter: best === 'sold-out' ? 'grayscale(1) contrast(0.9)' : 'none',
+    };
+  });
 }
 
 function mapCategory(
@@ -228,9 +267,10 @@ function mapCategory(
   const cat = raw.category;
   if (!cat?.name || !cat.slug) return null;
 
-  const cards = (raw.pieces || [])
+  const built = (raw.pieces || [])
     .map((p) => toCard(p, commerce, now, flags))
     .filter((c): c is CategoryPieceCard => !!c);
+  const cards = collapseCategoryCards(built, raw.pieces || [], commerce, now);
 
   const live = cards
     .filter((c) => filterBucket(c.edition.state) === 'available')
@@ -314,11 +354,17 @@ function mapCategory(
 async function categoryPieceCounts(): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   try {
-    const rows = await sanityFetch<{ slug?: string }[]>(
-      `*[_type == "piece"]{ "slug": category->slug.current }`,
+    const rows = await sanityFetch<{ slug?: string; groupId?: string; handle?: string }[]>(
+      `*[_type == "piece"]{ "slug": category->slug.current, "groupId": group._ref, "handle": coalesce(product->store.slug.current, handle.current) }`,
     );
+    const seen = new Map<string, Set<string>>();
     for (const r of rows) {
       if (!r.slug) continue;
+      const key = r.groupId || r.handle || '';
+      const set = seen.get(r.slug) || new Set<string>();
+      if (key && set.has(key)) continue;
+      if (key) set.add(key);
+      seen.set(r.slug, set);
       counts.set(r.slug, (counts.get(r.slug) || 0) + 1);
     }
   } catch {

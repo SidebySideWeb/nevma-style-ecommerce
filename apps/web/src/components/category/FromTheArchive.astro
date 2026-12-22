@@ -36,7 +36,7 @@ const { pieces } = Astro.props;
                   />
                 )}
                 <span style="display: flex; flex-direction: column"
-                  ><span class="s-name" style="font-size: 12.5px">{p.title}</span
+                  ><span class="s-name" style="font-size: 12.5px">{p.title}{p.destinationsLine ? <span style="display: block; font-size: 12px; color: #615D55">{p.destinationsLine}</span> : null}</span
                   ><span style="font-size: 14px; color: #3E3B35">{p.archiveLine}</span></span
                 >
                 <span class="s-eb">{ui.pieces.soldOut}</span>

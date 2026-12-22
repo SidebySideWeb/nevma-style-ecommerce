@@ -14,7 +14,16 @@ export const structure: StructureResolver = (S) =>
       ),
       S.divider(),
       S.documentTypeListItem('drop').title('Drops'),
-      S.documentTypeListItem('piece').title('Pieces'),
+      S.listItem()
+        .title('Pieces')
+        .child(
+          S.list()
+            .title('Pieces')
+            .items([
+              S.documentTypeListItem('piece').title('Pieces'),
+              S.documentTypeListItem('pieceGroup').title('Product groups'),
+            ]),
+        ),
       S.documentTypeListItem('category').title('Categories'),
       S.divider(),
       S.listItem().title('Client care and legal').child(

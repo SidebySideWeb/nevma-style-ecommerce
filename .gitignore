@@ -12,6 +12,8 @@ apps/studio/.sanity
 *.tsbuildinfo
 .DS_Store
 
+backups/
+
 # one-off / secret dumps
 scripts/.vercel-env-*.json
 scripts/probe-sanity-webhook.mjs

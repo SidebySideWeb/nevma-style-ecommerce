@@ -153,6 +153,39 @@ export function productJsonLd(input: {
   };
 }
 
+export function productGroupJsonLd(input: {
+  name: string;
+  url: string;
+  variants: {
+    name: string;
+    url: string;
+    image?: string;
+    sku?: string;
+    priceAmount?: string | null;
+    priceCurrency?: string | null;
+    state: EditionState;
+  }[];
+}): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProductGroup',
+    name: input.name,
+    url: input.url,
+    variesBy: ['destination', 'https://schema.org/size'],
+    hasVariant: input.variants.map((v) =>
+      productJsonLd({
+        name: v.name,
+        url: v.url,
+        image: v.image,
+        sku: v.sku,
+        priceAmount: v.priceAmount,
+        priceCurrency: v.priceCurrency,
+        state: v.state,
+      }),
+    ),
+  };
+}
+
 export function titleFallback(page: string): string {
   return `NEVMA Style - ${page}`;
 }

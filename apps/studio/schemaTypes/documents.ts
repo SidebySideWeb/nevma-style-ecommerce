@@ -1,4 +1,5 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
+import { GroupPiecesInput } from '../components/GroupPiecesInput';
 
 const groups = [
   { name: 'main', title: 'Main', default: true },
@@ -49,6 +50,50 @@ export const drop = defineType({
   preview: { select: { code: 'code', name: 'name', at: 'opensAt' }, prepare: ({ code, name, at }) => ({ title: `${code} · ${name}`, subtitle: at ? new Date(at).toUTCString() : '' }) },
 });
 
+export const pieceGroup = defineType({
+  name: 'pieceGroup',
+  title: 'Product group',
+  type: 'document',
+  fields: [
+    defineField({
+      name: 'title',
+      type: 'string',
+      description: 'e.g. "Concrete Dreams · Hoodie · Black"',
+      validation: (r) => r.required(),
+    }),
+    defineField({
+      name: 'featured',
+      type: 'reference',
+      to: [{ type: 'piece' }],
+      weak: true,
+      title: 'Shown in listings',
+      description: 'Shown in listings. Leave empty to pick one automatically.',
+      validation: (r) =>
+        r.custom(async (ref, ctx) => {
+          if (!ref?._ref) return true;
+          const groupId = ctx.document?._id?.replace(/^drafts\./, '');
+          if (!groupId) return true;
+          const piece = await ctx.getClient({ apiVersion: '2026-10-01' }).fetch<{ group?: string } | null>(
+            '*[_id == $id || _id == $draft][0]{ "group": group._ref }',
+            { id: ref._ref, draft: `drafts.${ref._ref}` },
+          );
+          return piece?.group === groupId || 'The featured piece must have this group set.';
+        }),
+    }),
+    defineField({
+      name: 'members',
+      type: 'string',
+      title: 'Pieces in this group',
+      readOnly: true,
+      components: { input: GroupPiecesInput },
+    }),
+  ],
+  preview: {
+    select: { title: 'title' },
+    prepare: ({ title }) => ({ title: title || 'Product group', subtitle: 'Product group' }),
+  },
+});
+
 export const piece = defineType({
   name: 'piece',
   title: 'Piece',
@@ -92,6 +137,70 @@ export const piece = defineType({
     }),
     defineField({ name: 'category', type: 'reference', to: [{ type: 'category' }], group: 'main', validation: (r) => r.required() }),
     defineField({ name: 'colour', type: 'string', description: 'Shown as "Colour · WHITE".', group: 'main' }),
+    defineField({
+      name: 'group',
+      type: 'reference',
+      to: [{ type: 'pieceGroup' }],
+      weak: true,
+      title: 'Group',
+      description:
+        'Pieces with the same group show as one product with a choice between them (e.g. all black hoodies).',
+      group: 'main',
+      validation: (r) =>
+        r
+          .custom(async (ref, ctx) => {
+            if (!ref?._ref) return true;
+            const doc = ctx.document as {
+              _id?: string;
+              category?: { _ref?: string };
+              colour?: string;
+            };
+            const id = doc._id?.replace(/^drafts\./, '');
+            const siblings = await ctx.getClient({ apiVersion: '2026-10-01' }).fetch<
+              { category?: string; colour?: string }[]
+            >(
+              '*[_type == "piece" && group._ref == $gid && !(_id in [$id, $draft])]{ "category": category._ref, colour }',
+              { gid: ref._ref, id, draft: `drafts.${id}` },
+            );
+            const cat = doc.category?._ref;
+            const colour = (doc.colour || '').trim().toLowerCase();
+            const mismatch = (siblings || []).some(
+              (s) =>
+                (cat && s.category && s.category !== cat) ||
+                (colour && (s.colour || '').trim().toLowerCase() && (s.colour || '').trim().toLowerCase() !== colour),
+            );
+            return mismatch
+              ? 'Pieces in the same group should share the same category and colour.'
+              : true;
+          })
+          .warning(),
+    }),
+    defineField({
+      name: 'destination',
+      type: 'string',
+      title: 'Destination',
+      description: 'Shown as the choice on the product page, e.g. New York. Needed when the piece has a group.',
+      group: 'main',
+      validation: (r) => [
+        r.custom((value, ctx) => {
+          const group = (ctx.document as { group?: { _ref?: string } })?.group?._ref;
+          if (group && !String(value || '').trim()) return 'Needed when the piece has a group.';
+          return true;
+        }).warning(),
+        r.custom(async (value, ctx) => {
+          const dest = String(value || '').trim().toLowerCase();
+          const doc = ctx.document as { _id?: string; group?: { _ref?: string } };
+          const gid = doc.group?._ref;
+          if (!dest || !gid) return true;
+          const id = doc._id?.replace(/^drafts\./, '');
+          const clash = await ctx.getClient({ apiVersion: '2026-10-01' }).fetch<number>(
+            'count(*[_type == "piece" && group._ref == $gid && lower(destination) == $dest && !(_id in [$id, $draft])])',
+            { gid, dest, id, draft: `drafts.${id}` },
+          );
+          return clash > 0 ? 'Two pieces in the same group cannot share a destination.' : true;
+        }),
+      ],
+    }),
     defineField({ name: 'swatch', type: 'string', description: 'Hex for the colour swatch, e.g. #F7F6F2.', group: 'main' }),
     defineField({
       name: 'otherColours',
@@ -223,4 +332,4 @@ export const infoPage = defineType({
   preview: { select: { title: 'title', subtitle: 'section' } },
 });
 
-export const documents = [drop, piece, category, infoPage];
+export const documents = [drop, piece, pieceGroup, category, infoPage];
