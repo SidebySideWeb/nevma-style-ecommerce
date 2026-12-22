@@ -10,6 +10,7 @@ import {
   meter,
   meterLine,
   mergeEditionSize,
+  dropStockLine,
   shortLine,
   sizeChipAria,
   sizeNote,
@@ -102,6 +103,9 @@ describe('edition states and copy', () => {
     expect(stockLine('last-piece', 1, 13)).toBe('Last piece of 13');
     expect(stockLine('last-piece', 1, null)).toBe('Last piece');
     expect(shortLine('upcoming', 0, null)).toBe('Coming');
+    expect(stockLine('upcoming', 0, 5, false)).toBe('Coming soon');
+    expect(shortLine('upcoming', 0, 5, false)).toBe('Coming soon');
+    expect(dropStockLine('upcoming', 0, 5, false)).toBe('Coming soon');
     expect(meterLine('sold-out', 0, 7)).toBe('All 7 have found a home');
     expect(meterLine('sold-out', 0, null)).toBe('This piece has found a home');
     expect(soldOutDetail(7)).toBe('All 7 have found a home. This piece will not be made again.');

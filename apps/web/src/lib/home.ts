@@ -540,7 +540,7 @@ function mapHome(
   const dropIsOpen = !Number.isNaN(dropOpenMs) && dropOpenMs <= now;
   const anyLeft = totals.left > 0;
   const status = !dropIsOpen
-    ? 'Coming'
+    ? ui.display.comingSoon
     : anyLeft
       ? 'Available now'
       : ui.stock.soldOut;

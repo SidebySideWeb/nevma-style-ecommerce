@@ -292,7 +292,7 @@ export async function loadWishlist(cookieHeader: string | null): Promise<Wishlis
           ? `Edition of ${edition.size} · opens ${formatTimeGmt(opensAt || now)} GMT`
           : `Opens ${formatTimeGmt(opensAt || now)} GMT`
         : ui.display.comingSoon;
-      tag = ui.stock.coming;
+      tag = flags.showEditionNumbers ? ui.stock.coming : ui.display.comingSoon;
       cta = 'reminder';
       reminderOn = true;
     } else if (edition.state === 'sold-out') {

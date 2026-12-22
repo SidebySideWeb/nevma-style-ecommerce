@@ -76,17 +76,21 @@ const { drop: d } = Astro.props;
             <div
               style="display: flex; flex-direction: column; gap: 12px; padding-block: 18px; border-block: 1px solid #CFC7B8"
             >
-              <div style="display: flex; align-items: center; gap: 14px">
-                {
-                  piece.edition.showMeter ? (
-                    <EditionPips
-                      filled={piece.edition.meter.filled}
-                      total={piece.edition.meter.total}
-                    />
-                  ) : null
-                }
-                <strong style="font-size: 15px">{piece.edition.dropStockLine}</strong>
-              </div>
+              {
+                piece.sizeRow.comingSoon && piece.edition.dropStockLine === ui.display.comingSoon ? null : (
+                  <div style="display: flex; align-items: center; gap: 14px">
+                    {
+                      piece.edition.showMeter ? (
+                        <EditionPips
+                          filled={piece.edition.meter.filled}
+                          total={piece.edition.meter.total}
+                        />
+                      ) : null
+                    }
+                    <strong style="font-size: 15px">{piece.edition.dropStockLine}</strong>
+                  </div>
+                )
+              }
               {
                 piece.sizeRow.chips.length || piece.sizeRow.soldOutLine ? (
                   <div style="display: flex; flex-direction: column; gap: 8px">

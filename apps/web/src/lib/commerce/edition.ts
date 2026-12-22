@@ -1,3 +1,4 @@
+import { ui } from '../../content/ui';
 import type { EditionState, PieceCommerce, PieceVariant } from './types';
 
 export type EditionInput = {
@@ -111,7 +112,7 @@ export function cardTag(
 function stateOnlyLine(state: EditionState): string {
   switch (state) {
     case 'upcoming':
-      return 'Coming';
+      return ui.display.comingSoon;
     case 'last-piece':
       return 'Last one';
     case 'sold-out':
