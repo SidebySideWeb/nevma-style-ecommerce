@@ -249,7 +249,7 @@ Pieces of the **same type and colour** (for example every black hoodie) can show
 Until the hosted Studio is updated, edit groups in the **local Studio** from the preview branch (`pnpm --filter studio dev`).
 
 1. Studio → **Pieces** → **Product groups** → Create. Title like `Concrete Dreams · Hoodie · Black`.
-2. Open each piece in that set → **Group** → pick the group. Fill **Destination** (e.g. `New York`). Two pieces in one group cannot share a destination.
+2. Open each piece in that set → **Group** → pick the group. Fill **Destination** (e.g. `New York`). Two pieces in one group cannot share a destination. The product page lists destinations in this order: New York, Dubai, Mykonos, Ibiza, then any other destination A–Z.
 3. Optional: on the group, set **Shown in listings** to one piece. Leave it empty and the site picks one available or upcoming piece, the same one all day (UTC).
 4. Publish the group and the pieces.
 

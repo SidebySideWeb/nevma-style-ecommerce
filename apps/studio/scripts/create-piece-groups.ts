@@ -106,6 +106,11 @@ console.log(`Mode: ${write ? 'WRITE' : 'dry run'}`);
 console.log(`Published pieces: ${published.length}`);
 console.log(`Proposed groups: ${plan.groups.length}`);
 console.log(`Ungrouped (single category+colour): ${plan.singles.length}`);
+for (const s of plan.singles) {
+  console.log(
+    `  - ${s.title}  [${s.handle}]  category=${JSON.stringify(s.category)}  colour=${JSON.stringify(s.colour)}`,
+  );
+}
 
 for (const g of plan.groups) {
   console.log(`\n${g.title}`);

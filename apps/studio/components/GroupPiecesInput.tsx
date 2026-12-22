@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useClient, useFormValue, type StringInputProps } from 'sanity';
+import { sortByDestination } from '../../web/src/lib/piece-groups';
 
 type Row = { _id: string; title?: string; destination?: string; number?: number };
 
@@ -18,7 +19,7 @@ export function GroupPiecesInput(_props: StringInputProps) {
         { id },
       )
       .then((data) => {
-        if (!cancelled) setRows(data || []);
+        if (!cancelled) setRows(sortByDestination(data || [], (row) => row.destination || row.title));
       })
       .catch(() => {
         if (!cancelled) setRows([]);

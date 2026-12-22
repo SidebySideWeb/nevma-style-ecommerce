@@ -1,3 +1,4 @@
+import { ui } from '../content/ui';
 import type { EditionState } from './commerce/types';
 
 export const KNOWN_DESTINATIONS = [
@@ -148,6 +149,23 @@ export function guessDestination(piece: {
   return { destination: '', source: null };
 }
 
+function destinationRank(label: string): number {
+  const i = ui.product.destinationOrder.findIndex((d) => d.toLowerCase() === label.trim().toLowerCase());
+  return i === -1 ? ui.product.destinationOrder.length : i;
+}
+
+/** Fixed destination order, then A–Z for anything not in the list. */
+export function compareDestinations(a?: string | null, b?: string | null): number {
+  const left = (a || '').trim();
+  const right = (b || '').trim();
+  const rank = destinationRank(left) - destinationRank(right);
+  return rank || left.localeCompare(right, 'en');
+}
+
+export function sortByDestination<T>(items: T[], label: (item: T) => string | null | undefined): T[] {
+  return [...items].sort((a, b) => compareDestinations(label(a), label(b)));
+}
+
 /** Chip label: destination, else bracket text in the title, else the full title. */
 export function destinationChipLabel(destination?: string | null, title?: string | null): string {
   const d = destination?.trim();
@@ -203,7 +221,7 @@ export function planPieceGroups(pieces: PlanPiece[]): {
     groups.push({
       key,
       title: groupTitle(first.collection || '', first.category, first.colour),
-      members: planned,
+      members: sortByDestination(planned, (m) => m.destination || m.title),
     });
   }
   groups.sort((a, b) => a.title.localeCompare(b.title));

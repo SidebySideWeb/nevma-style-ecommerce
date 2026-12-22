@@ -32,6 +32,7 @@ import { mergePieceSizes, sizesFromConnect } from './preorder/sizes';
 import {
   destinationChipLabel,
   pickListingPiece,
+  sortByDestination,
   type GroupMember,
 } from './piece-groups';
 
@@ -496,7 +497,10 @@ function mapPiece(
       }),
   ];
 
-  const groupMembersRaw = (p.groupMembers || []).filter((m) => m.handle);
+  const groupMembersRaw = sortByDestination(
+    (p.groupMembers || []).filter((m) => m.handle),
+    (m) => destinationChipLabel(m.destination, m.title),
+  );
   const destinations: PieceDestinationChip[] =
     groupMembersRaw.length >= 2
       ? groupMembersRaw.map((m) => {

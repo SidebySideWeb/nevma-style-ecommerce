@@ -106,6 +106,8 @@ export const ui = {
     destination: 'Destination',
     destinationComing: 'Coming',
     destinations: (n: number) => (n === 1 ? '1 destination' : `${n} destinations`),
+    /** Chip and group-member order. Destinations not in this list follow, A–Z. */
+    destinationOrder: ['New York', 'Dubai', 'Mykonos', 'Ibiza'],
     fromPrice: (price: string) => `From ${price}`,
     /** Upcoming PDP: colours/sizes visible, not selectable, no stock. */
     sizesReferenceNote: 'Shown for reference. Sizes open with the drop.',

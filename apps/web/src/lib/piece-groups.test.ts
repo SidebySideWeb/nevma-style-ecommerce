@@ -8,6 +8,7 @@ import {
   guessDestination,
   pickListingPiece,
   planPieceGroups,
+  sortByDestination,
   type GroupMember,
 } from './piece-groups';
 
@@ -62,6 +63,16 @@ describe('destination bootstrap', () => {
     ).toBe('shopify-title');
     expect(guessDestination({ handle: 'hoodie-mykonos', reference: 'NS-EWR' }).source).toBe('handle');
     expect(guessDestination({ handle: 'hoodie-black', reference: 'NS-IBZ' }).source).toBe('reference');
+  });
+});
+
+describe('destination order', () => {
+  it('uses the fixed list, then alphabetically', () => {
+    const ordered = sortByDestination(
+      [{ d: 'Ibiza' }, { d: 'Paris' }, { d: 'New York' }, { d: 'Athens' }, { d: 'Dubai' }, { d: 'Mykonos' }],
+      (x) => x.d,
+    );
+    expect(ordered.map((x) => x.d)).toEqual(['New York', 'Dubai', 'Mykonos', 'Ibiza', 'Athens', 'Paris']);
   });
 });
 
