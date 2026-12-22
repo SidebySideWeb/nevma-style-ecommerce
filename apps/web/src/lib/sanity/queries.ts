@@ -28,7 +28,7 @@ const pieceCardProjection = `{
   "groupId": group._ref,
   "groupTitle": group->title,
   "featuredId": group->featured._ref,
-  "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current),
+  "featuredHandle": coalesce(group->featured->product->store.slug.current, group->featured->handle.current),
   "cardPhoto": cardPhoto${photoProjection},
   "gallery0": gallery[0]${photoProjection},
   ${effectiveOpensAtProjection},
@@ -147,7 +147,7 @@ export const pieceQuery = `{
     number, colour, swatch, reference, cardStory, lead, body, facts, sizeGuide, care, editionSize, destination,
     "groupId": group._ref,
     "groupTitle": group->title,
-    "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current),
+    "featuredHandle": coalesce(group->featured->product->store.slug.current, group->featured->handle.current),
     "groupMembers": *[_type == "piece" && defined(^.group._ref) && group._ref == ^.group._ref] | order(number asc){
       _id, title, destination, number, colour,
       "handle": coalesce(product->store.slug.current, handle.current),
@@ -163,11 +163,11 @@ export const pieceQuery = `{
     ${effectiveOpensAtProjection},
     drop->{_id, code, name, "slug": slug.current, opensAt, showCountdown},
     category->{name, "slug": slug.current},
-    otherColours[]->{title, "handle": coalesce(product->store.slug.current, handle.current), swatch, colour, phase1State, editionSize, destination, "groupId": group._ref, "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current)},
+    otherColours[]->{title, "handle": coalesce(product->store.slug.current, handle.current), swatch, colour, phase1State, editionSize, destination, "groupId": group._ref, "featuredHandle": coalesce(group->featured->product->store.slug.current, group->featured->handle.current)},
     film{eyebrow, title, text, caption, poster${photoProjection}, "videoUrl": video.asset->url, "captionsUrl": captionsVtt.asset->url},
     wearWith{
       photo${photoProjection},
-      pieces[]->{title, "handle": coalesce(product->store.slug.current, handle.current), editionSize, destination, "groupId": group._ref, "groupTitle": group->title, "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current), ${effectiveOpensAtProjection}, drop->{code, opensAt}, "gallery0": gallery[0]${photoProjection}, cardPhoto${photoProjection}, phase1State, "shopify": product->store{status, isDeleted, gid}}
+      pieces[]->{title, "handle": coalesce(product->store.slug.current, handle.current), editionSize, destination, "groupId": group._ref, "groupTitle": group->title, "featuredHandle": coalesce(group->featured->product->store.slug.current, group->featured->handle.current), ${effectiveOpensAtProjection}, drop->{code, opensAt}, "gallery0": gallery[0]${photoProjection}, cardPhoto${photoProjection}, phase1State, "shopify": product->store{status, isDeleted, gid}}
     },
     phase1State,
     ${seoProjection}
@@ -179,7 +179,7 @@ export const pieceQuery = `{
     title, destination, colour, number,
     "handle": coalesce(product->store.slug.current, handle.current),
     "groupId": group._ref,
-    "featuredHandle": group->featured->coalesce(product->store.slug.current, handle.current),
+    "featuredHandle": coalesce(group->featured->product->store.slug.current, group->featured->handle.current),
     "isDeleted": product->store.isDeleted
   }
 }`;
