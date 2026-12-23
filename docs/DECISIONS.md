@@ -39,6 +39,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 22 Dec (client, prompt 22): drop/release dates, edition numbers/counts and the edition film stay in Sanity and Shopify, and are hidden on the site unless Studio → Site settings → Display turns them back on. Missing switches count as off. Date logic (`opensAt`, guards, cron, notify timing) is unchanged; only visible copy changes. CMS lines that still contain a drop date or “N°” / “of 5” / “five of each” are filtered at render time; order dates on account pages stay. Local overrides: `DISPLAY_SHOW_DROP_DATES`, `DISPLAY_SHOW_EDITION_NUMBERS`, `DISPLAY_SHOW_EDITION_FILM`.
 - DECIDED 22 Dec (user): while edition numbers are hidden, upcoming stock labels read **Coming soon**, not **Coming**. Drop cards keep the size-row “Coming soon” and omit the extra stock-line “Coming”.
 - DECIDED 23 Dec (user): on Story, the three pillar columns share one height and the CTAs sit on one line.
+- DECIDED 23 Dec (user): on Contact, the address heading reads **Company Details** instead of **Studio**. The address line stays the Studio field `studioLine`.
 
 
 ## Proposed in this kit

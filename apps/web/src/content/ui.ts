@@ -316,6 +316,7 @@ export const ui = {
     email: 'Email',
     message: 'Message',
     send: 'Send message',
+    companyDetails: 'Company Details',
     topicOrder: 'Order',
     topicPiece: 'A piece',
     topicDrop: 'A drop',
