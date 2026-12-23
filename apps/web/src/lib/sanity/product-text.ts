@@ -34,6 +34,18 @@ export function resolveProductText(value: ProductText | string | null | undefine
   return hasProductText(value) ? value : null;
 }
 
+/** One unmarked paragraph, so Contact can keep the designed `<p>` markup. */
+export function singlePlainParagraph(body: ProductText): string | null {
+  if (!body || body.length !== 1) return null;
+  const block = body[0];
+  if (!block || (block.style && block.style !== 'normal') || block.listItem) return null;
+  if ((block.markDefs || []).length) return null;
+  const children = block.children || [];
+  if (children.some((child) => (child.marks || []).length)) return null;
+  const text = children.map((child) => child.text || '').join('');
+  return text.trim() ? text : null;
+}
+
 /** Piece override first, then the Site settings default. */
 export function resolveEditionText(
   piece: ProductText | string | null | undefined,

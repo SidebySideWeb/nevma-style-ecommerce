@@ -192,13 +192,46 @@ const chevron = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
               </form>
             )}
             <h3>{ui.care.companyDetails}</h3>
-            <p>{p.contact.studioLine}</p>
+            {
+              p.contact.studioPlain ? (
+                <p>{p.contact.studioPlain}</p>
+              ) : (
+                <div class="s-co" set:html={p.contact.studioHtml} />
+              )
+            }
           </div>
         ) : null
       }
     </article>
   </div>
 </div>
+
+<style>
+  .s-co :global(h4) {
+    margin: 18px 0 8px;
+    font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #0b0b0c;
+  }
+  .s-co :global(h4:first-child) {
+    margin-top: 0;
+  }
+  .s-co :global(ol) {
+    margin: 0 0 14px;
+    padding-left: 20px;
+  }
+  .s-co :global(strong) {
+    color: #0b0b0c;
+    font-weight: 600;
+  }
+  .s-co :global(a) {
+    color: #0b0b0c;
+    text-decoration: underline;
+  }
+</style>
 
 <script>
   import '../../scripts/care.ts';

@@ -369,7 +369,7 @@ Each colourway is an edition of five (unless you set another `edition_size`). At
 | Home | `/` |
 | Story | `/story` |
 | Shop pages | All pieces intro, bag, account, wishlist, 404 |
-| Site settings | Announcement, nav, footer, defaults, **Display** switches |
+| Site settings | Announcement, nav, footer, defaults, **Display** switches, **Company details** (Contact page, rich text) |
 | Client care + policy pages | `/client-care/*`, `/legal/*` |
 
 Publish after edits. No product prices in these fields.

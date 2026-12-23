@@ -1,8 +1,13 @@
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { careQuery } from './sanity/queries';
-import { proseToHtml } from './sanity/prose';
+import { proseToHtml, renderProductText } from './sanity/prose';
+import {
+  productTextToParagraph,
+  resolveProductText,
+  singlePlainParagraph,
+} from './sanity/product-text';
 import type { CookieScanDoc } from './cookie-scan';
-import type { Prose } from './sanity/types';
+import type { ProductText, Prose } from './sanity/types';
 import { getDisplayFlags, visibleSiteCopy } from './display';
 import { ui } from '../content/ui';
 
@@ -33,7 +38,8 @@ export type CarePageData = {
     privacyNote: string;
     sentMessage: string;
     sent: boolean;
-    studioLine: string;
+    studioHtml: string;
+    studioPlain: string | null;
     nameDefault?: string;
     emailDefault?: string;
     orderDefault?: string;
@@ -247,16 +253,25 @@ export async function loadCare(opts: {
     slug: opts.slug,
   });
 
-  let studioLine =
+  const studioFallback =
     '[NEVMA Style studio address, London] · collections by appointment only';
+  let studioBody = resolveProductText(studioFallback);
   try {
-    const settings = await sanityFetch<{ studioLine?: string } | null>(
+    const settings = await sanityFetch<{ studioLine?: ProductText | string } | null>(
       `*[_id == "siteSettings"][0]{studioLine}`,
     );
-    if (settings?.studioLine) studioLine = settings.studioLine;
+    const raw = settings?.studioLine;
+    studioBody =
+      typeof raw === 'string'
+        ? raw.trim()
+          ? productTextToParagraph(raw)
+          : studioBody
+        : (resolveProductText(raw) ?? studioBody);
   } catch {
     /* keep fallback */
   }
+  const studioPlain = singlePlainParagraph(studioBody);
+  const studioHtml = renderProductText(studioBody);
 
   const topics =
     care?.contact?.topics?.filter(Boolean) ||
@@ -310,7 +325,8 @@ export async function loadCare(opts: {
           care?.contact?.sentMessage ||
           'Thank you. Your message reached client care; we’ll reply by tomorrow evening.',
         sent: Boolean(opts.sent),
-        studioLine,
+        studioHtml,
+        studioPlain,
         reference: opts.reference || undefined,
       },
       seo: care?.seo || {},

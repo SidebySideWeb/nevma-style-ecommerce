@@ -53,7 +53,13 @@ export const siteSettings = defineType({
     defineField({ name: 'notify', type: 'object', group: 'shop', title: 'Notify-me texts', fields: [
       defineField({ name: 'homeNote', type: 'string' }), defineField({ name: 'letterOptIn', type: 'string' }), defineField({ name: 'privacyNote', type: 'string' }), defineField({ name: 'pieceDone', type: 'string' }) ] }),
     defineField({ name: 'clientCareEmail', type: 'string', group: 'contact' }),
-    defineField({ name: 'studioLine', type: 'string', group: 'contact' }),
+    defineField({
+      name: 'studioLine',
+      type: 'productText',
+      group: 'contact',
+      title: 'Company details',
+      description: 'Shown under Company Details on the Contact page. Paragraphs, small headings, lists, bold, italic and links.',
+    }),
     defineField({ name: 'musicUrl', type: 'url', group: 'contact', title: 'NEVMA Music site' }),
     defineField({ name: 'momentsUrl', type: 'url', group: 'contact', title: 'NEVMA Moments page' }),
     defineField({ name: 'instagramUrl', type: 'url', group: 'contact' }),

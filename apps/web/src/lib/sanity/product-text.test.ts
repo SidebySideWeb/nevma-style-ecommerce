@@ -4,7 +4,9 @@ import {
   hasProductText,
   resolveCare,
   resolveEditionText,
+  resolveProductText,
   showSizeFitAccordion,
+  singlePlainParagraph,
   sizeGuideHasValues,
 } from './product-text';
 import {
@@ -127,6 +129,22 @@ describe('care fallback and accordion visibility', () => {
       'Old',
     );
     expect(renderProductText(rich)).toBe('<p>Rich edition</p>');
+  });
+
+  it('keeps a leftover company-details string as one plain paragraph', () => {
+    const plain = resolveProductText(' NEVMA LIMITED  LONDON ');
+    expect(singlePlainParagraph(plain)).toBe('NEVMA LIMITED  LONDON');
+    expect(renderProductText(plain)).toBe('<p>NEVMA LIMITED  LONDON</p>');
+    const rich = resolveProductText([
+      {
+        _type: 'block',
+        style: 'normal',
+        markDefs: [],
+        children: [{ _type: 'span', text: 'NEVMA LIMITED', marks: ['strong'] }],
+      },
+    ]);
+    expect(singlePlainParagraph(rich)).toBeNull();
+    expect(renderProductText(rich)).toBe('<p><strong>NEVMA LIMITED</strong></p>');
   });
 
   it('hides size-and-fit when text and table are empty', () => {

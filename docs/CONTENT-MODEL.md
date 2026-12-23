@@ -9,7 +9,7 @@ Studio: `apps/studio` (Sanity 6.23.0). Validated: `sanity schema validate` 0 err
 ## Singletons (fixed IDs)
 | ID | Feeds | Main fields |
 |---|---|---|
-| `siteSettings` | every page | announcement (drop ref, link label) · mainNav · menuExtra · footer (tagline, newsletter, links, definition, closing line, legal links, payment note, copyright with {year}) · services strip · pieceDefaults (edition `productText`, delivery, payment texts, buy note, delivery line, keep-exploring cards, default film) · notify texts · client-care email · studio line · Music/Moments/Instagram URLs · SEO |
+| `siteSettings` | every page | announcement (drop ref, link label) · mainNav · menuExtra · footer (tagline, newsletter, links, definition, closing line, legal links, payment note, copyright with {year}) · services strip · pieceDefaults (edition `productText`, delivery, payment texts, buy note, delivery line, keep-exploring cards, default film) · notify texts · client-care email · company details (`productText`, Contact page) · Music/Moments/Instagram URLs · SEO |
 | `homePage` | `/` | hero (drop, title lines, intro, stat suffix, CTA labels, hero piece, photo) · pieces (title, link label) · next (drop, background, 3 teaser slots) · rules (title + muted part, 4 items) · story teaser · world (title, 2 cards) · SEO |
 | `storyPage` | `/story` | hero · belief · 2 chapters (italic word allowed) · process steps · materials (text, 3 items, photo) · pillars (3, one marked "this site") · closing |
 | `clientCarePage` | `/client-care/*`, `/legal/*` | eyebrow, title · FAQ (title, meta, Q&A) · contact (title, meta, intro, topics, privacy note, sent message, inbox) |
