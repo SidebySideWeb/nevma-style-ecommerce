@@ -27,7 +27,7 @@ const [chrome, page] = await Promise.all([
   {chrome.announcement ? <Announcement announcement={chrome.announcement} /> : null}
   <Header mainNav={chrome.mainNav} menuExtra={chrome.menuExtra} accountHref="/account" />
   <main id="main">
-    <AccountBlock page={page} />
+    <AccountBlock page={page} publishedCarePaths={chrome.publishedCarePaths} />
   </main>
   <Footer footer={chrome.footer} />
 </Base>

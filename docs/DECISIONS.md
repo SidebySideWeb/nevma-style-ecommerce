@@ -40,6 +40,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 22 Dec (user): while edition numbers are hidden, upcoming stock labels read **Coming soon**, not **Coming**. Drop cards keep the size-row “Coming soon” and omit the extra stock-line “Coming”.
 - DECIDED 23 Dec (user): on Story, the three pillar columns share one height and the CTAs sit on one line.
 - DECIDED 23 Dec (user): on Contact, the address heading reads **Company Details** instead of **Studio**. The address line stays the Studio field `studioLine`.
+- DECIDED 23 Dec (user): client care and legal navigation shows only published pages. Unpublished policy pages stay off the sidebar, footer, phone menu, sitemap and in-page policy links. FAQ and Contact follow the published Client care page. The phone-menu Client care link goes to the first published care page.
 
 
 ## Proposed in this kit

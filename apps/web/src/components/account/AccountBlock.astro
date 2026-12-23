@@ -5,9 +5,12 @@ import { ui } from '../../content/ui';
 
 interface Props {
   page: AccountPageData;
+  publishedCarePaths?: string[];
 }
 
-const { page: p } = Astro.props;
+const { page: p, publishedCarePaths = [] } = Astro.props;
+const returnsPublished = publishedCarePaths.includes('/client-care/returns');
+const contactPublished = publishedCarePaths.includes('/client-care/contact');
 
 const LOCAL_SRC: Record<string, string> = {
   'definition-tee-white': '/images/definition-tee-white.jpg',
@@ -227,12 +230,20 @@ function editionNumber(n?: number): string {
                       </dd>
                     </div>
                   </dl>
-                  <div style="display: flex; gap: 12px; flex-wrap: wrap">
-                    <a href="/client-care/returns" class="s-btn s-btn-o s-btn-sm">Start a return</a>
-                    <a href="/client-care/contact" class="s-btn s-btn-o s-btn-sm">
-                      Get help with this order
-                    </a>
-                  </div>
+                  {
+                    returnsPublished || contactPublished ? (
+                      <div style="display: flex; gap: 12px; flex-wrap: wrap">
+                        {returnsPublished ? (
+                          <a href="/client-care/returns" class="s-btn s-btn-o s-btn-sm">Start a return</a>
+                        ) : null}
+                        {contactPublished ? (
+                          <a href="/client-care/contact" class="s-btn s-btn-o s-btn-sm">
+                            Get help with this order
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null
+                  }
                 </article>
               );
             })}

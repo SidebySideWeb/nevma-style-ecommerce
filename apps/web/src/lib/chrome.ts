@@ -5,6 +5,12 @@ import { CART_COOKIE, readCookie } from './server/cart-cookie';
 import { isCommerceMock } from './server/env';
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { chromeQuery } from './sanity/queries';
+import {
+  firstPublishedCareHref,
+  isCarePath,
+  loadPublishedCareNav,
+  publishedCareHrefs,
+} from './care';
 import { ui } from '../content/ui';
 
 export type NavLink = { label: string; href: string; external?: boolean };
@@ -17,6 +23,25 @@ export function isHiddenListingHref(href: string): boolean {
 
 function withoutHiddenListings(links: NavLink[]): NavLink[] {
   return links.filter((item) => !isHiddenListingHref(item.href));
+}
+
+function pathOf(href: string): string {
+  return (href.split(/[?#]/)[0] || '').replace(/\/$/, '') || '/';
+}
+
+function withPublishedCareLinks(
+  links: NavLink[],
+  published: Set<string>,
+  retargetCare = false,
+): NavLink[] {
+  return links.flatMap((item) => {
+    if (!isCarePath(item.href) || published.has(pathOf(item.href))) return [item];
+    if (retargetCare && pathOf(item.href).startsWith('/client-care/')) {
+      const href = firstPublishedCareHref(published);
+      return href ? [{ ...item, href }] : [];
+    }
+    return [];
+  });
 }
 
 export type ChromeData = {
@@ -53,6 +78,7 @@ export type ChromeData = {
   musicUrl?: string;
   momentsUrl?: string;
   instagramUrl?: string;
+  publishedCarePaths: string[];
 };
 
 /** Design chrome used when Sanity is offline (matches design/build home). */
@@ -107,6 +133,15 @@ export const chromeFallback: ChromeData = {
   musicUrl: undefined,
   momentsUrl: undefined,
   instagramUrl: undefined,
+  publishedCarePaths: [
+    '/client-care/shipping',
+    '/client-care/returns',
+    '/client-care/faq',
+    '/client-care/contact',
+    '/legal/terms',
+    '/legal/privacy',
+    '/legal/cookies',
+  ],
 };
 
 type RawChrome = {
@@ -174,24 +209,34 @@ export async function loadChrome(opts: { onHome?: boolean } = {}): Promise<Chrom
   if (!sanityConfigured()) return chromeFallback;
 
   try {
-    const [raw, flags] = await Promise.all([
+    const [raw, flags, careNav] = await Promise.all([
       sanityFetch<RawChrome | null>(chromeQuery),
       getDisplayFlags(),
+      loadPublishedCareNav(),
     ]);
     if (!raw) return chromeFallback;
     const fb = chromeFallback;
+    const published = publishedCareHrefs(careNav);
     const mainNav = withoutHiddenListings(raw.mainNav?.length ? raw.mainNav : fb.mainNav);
     return {
       announcement:
         mapAnnouncement(raw.announcement, onHome, flags) ?? (onHome ? fb.announcement : null),
       mainNav,
-      menuExtra: withoutHiddenListings(raw.menuExtra?.length ? raw.menuExtra : fb.menuExtra),
+      menuExtra: withPublishedCareLinks(
+        withoutHiddenListings(raw.menuExtra?.length ? raw.menuExtra : fb.menuExtra),
+        published,
+        true,
+      ),
+      publishedCarePaths: [...published],
       footer: {
         tagline: raw.footer?.tagline || fb.footer.tagline,
         newsletterPlaceholder:
           raw.footer?.newsletterPlaceholder || fb.footer.newsletterPlaceholder,
         newsletterButton: raw.footer?.newsletterButton || fb.footer.newsletterButton,
-        links: withoutHiddenListings(raw.footer?.links?.length ? raw.footer.links : fb.footer.links),
+        links: withPublishedCareLinks(
+          withoutHiddenListings(raw.footer?.links?.length ? raw.footer.links : fb.footer.links),
+          published,
+        ),
         definition: {
           word: raw.footer?.definition?.word || fb.footer.definition.word,
           pos: raw.footer?.definition?.pos || fb.footer.definition.pos,
@@ -199,9 +244,10 @@ export async function loadChrome(opts: { onHome?: boolean } = {}): Promise<Chrom
           meaning: raw.footer?.definition?.meaning || fb.footer.definition.meaning,
         },
         closingLine: raw.footer?.closingLine || fb.footer.closingLine,
-        legalLinks: raw.footer?.legalLinks?.length
-          ? raw.footer.legalLinks
-          : fb.footer.legalLinks,
+        legalLinks: withPublishedCareLinks(
+          raw.footer?.legalLinks?.length ? raw.footer.legalLinks : fb.footer.legalLinks,
+          published,
+        ),
         paymentNote: raw.footer?.paymentNote || fb.footer.paymentNote,
         copyright: yearCopyright(raw.footer?.copyright || '© {year} NEVMA Style · London'),
         wordmarkSrc: fb.footer.wordmarkSrc,

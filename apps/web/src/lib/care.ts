@@ -90,7 +90,130 @@ type RawCare = {
     body?: Prose;
     seo?: { title?: string; description?: string };
   } | null;
+  nav?: {
+    care?: { title?: string; slug?: string; order?: number }[] | null;
+    legal?: { title?: string; slug?: string; order?: number }[] | null;
+  } | null;
 };
+
+type InfoNavRow = { title?: string; slug?: string; order?: number };
+
+const CARE_LABELS: Record<string, string> = {
+  shipping: ui.care.shipping,
+  returns: ui.care.returns,
+};
+
+const LEGAL_LABELS: Record<string, string> = {
+  terms: ui.care.terms,
+  privacy: ui.care.privacy,
+  cookies: ui.care.cookies,
+};
+
+function pathOf(href: string): string {
+  return (href.split(/[?#]/)[0] || '').replace(/\/$/, '') || '/';
+}
+
+export function isCarePath(href: string): boolean {
+  const path = pathOf(href);
+  return path.startsWith('/client-care/') || path.startsWith('/legal/');
+}
+
+function orderedPages(rows: InfoNavRow[] | null | undefined): InfoNavRow[] {
+  return [...(rows || [])]
+    .filter((row) => row.slug)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+/** Sidebar links for published policy pages, plus FAQ and Contact when the client-care page is published. */
+export function buildCareNav(input: {
+  carePublished: boolean;
+  carePages?: InfoNavRow[] | null;
+  legalPages?: InfoNavRow[] | null;
+  section: 'care' | 'legal';
+  slug: string;
+}): CareNavItem[] {
+  const items: CareNavItem[] = [];
+  for (const row of orderedPages(input.carePages)) {
+    const slug = row.slug!;
+    items.push({
+      label: CARE_LABELS[slug] || row.title || slug,
+      href: `/client-care/${slug}`,
+      current: input.section === 'care' && input.slug === slug,
+      group: 'care',
+    });
+  }
+  if (input.carePublished) {
+    items.push({
+      label: ui.care.questions,
+      href: '/client-care/faq',
+      current: input.section === 'care' && input.slug === 'faq',
+      group: 'care',
+    });
+    items.push({
+      label: ui.care.contact,
+      href: '/client-care/contact',
+      current: input.section === 'care' && input.slug === 'contact',
+      group: 'care',
+    });
+  }
+  for (const row of orderedPages(input.legalPages)) {
+    const slug = row.slug!;
+    items.push({
+      label: LEGAL_LABELS[slug] || row.title || slug,
+      href: `/legal/${slug}`,
+      current: input.section === 'legal' && input.slug === slug,
+      group: 'legal',
+    });
+  }
+  return items;
+}
+
+export function publishedCareHrefs(nav: CareNavItem[]): Set<string> {
+  return new Set(nav.map((item) => item.href));
+}
+
+export function firstPublishedCareHref(published: Set<string>): string | null {
+  for (const href of [
+    '/client-care/shipping',
+    '/client-care/returns',
+    '/client-care/faq',
+    '/client-care/contact',
+  ]) {
+    if (published.has(href)) return href;
+  }
+  return null;
+}
+
+const PUBLISHED_CARE_QUERY = `{
+  "care": *[_id == "clientCarePage"][0]._id,
+  "pages": *[_type == "infoPage" && defined(slug.current)] | order(order asc){
+    title, "slug": slug.current, order, section
+  }
+}`;
+
+export async function loadPublishedCareNav(): Promise<CareNavItem[]> {
+  if (!sanityConfigured()) {
+    return buildCareNav({
+      carePublished: true,
+      carePages: CARE_ROUTES.filter((r) => r.kind === 'prose'),
+      legalPages: LEGAL_ROUTES,
+      section: 'care',
+      slug: '',
+    });
+  }
+  const raw = await sanityFetch<{
+    care?: string | null;
+    pages?: { title?: string; slug?: string; order?: number; section?: string }[] | null;
+  }>(PUBLISHED_CARE_QUERY);
+  const pages = raw.pages || [];
+  return buildCareNav({
+    carePublished: Boolean(raw.care),
+    carePages: pages.filter((p) => p.section === 'care'),
+    legalPages: pages.filter((p) => p.section === 'legal'),
+    section: 'care',
+    slug: '',
+  });
+}
 
 export async function loadCare(opts: {
   section: 'care' | 'legal';
@@ -114,20 +237,13 @@ export async function loadCare(opts: {
   const page = raw.page;
   const flags = await getDisplayFlags();
 
-  const nav: CareNavItem[] = [
-    ...CARE_ROUTES.map((r) => ({
-      label: r.label,
-      href: r.href,
-      current: opts.section === 'care' && r.slug === opts.slug,
-      group: 'care' as const,
-    })),
-    ...LEGAL_ROUTES.map((r) => ({
-      label: r.label,
-      href: r.href,
-      current: opts.section === 'legal' && r.slug === opts.slug,
-      group: 'legal' as const,
-    })),
-  ];
+  const nav = buildCareNav({
+    carePublished: Boolean(care),
+    carePages: raw.nav?.care,
+    legalPages: raw.nav?.legal,
+    section: opts.section,
+    slug: opts.slug,
+  });
 
   let studioLine =
     '[NEVMA Style studio address, London] · collections by appointment only';
@@ -151,6 +267,7 @@ export async function loadCare(opts: {
     'Order';
 
   if (parsed.kind === 'faq') {
+    if (!care) return null;
     return {
       kind: 'faq',
       eyebrow: care?.eyebrow || ui.care.clientCare,
@@ -168,6 +285,7 @@ export async function loadCare(opts: {
   }
 
   if (parsed.kind === 'contact') {
+    if (!care) return null;
     return {
       kind: 'contact',
       eyebrow: care?.eyebrow || ui.care.clientCare,

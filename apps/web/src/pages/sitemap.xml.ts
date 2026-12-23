@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { loadPublishedCareNav } from '../lib/care';
 import { sanityConfigured, sanityFetch } from '../lib/sanity/client';
 import { absoluteUrl } from '../lib/seo';
 
@@ -16,13 +17,6 @@ function urlEntry(loc: string, lastmod?: string): string {
 const STATIC: Row[] = [
   { path: '/' },
   { path: '/story' },
-  { path: '/client-care/shipping' },
-  { path: '/client-care/returns' },
-  { path: '/client-care/faq' },
-  { path: '/client-care/contact' },
-  { path: '/legal/terms' },
-  { path: '/legal/privacy' },
-  { path: '/legal/cookies' },
 ];
 
 export const GET: APIRoute = async () => {
@@ -54,6 +48,11 @@ export const GET: APIRoute = async () => {
         if (!pol.slug) continue;
         const base = pol.section === 'legal' ? '/legal' : '/client-care';
         rows.push({ path: `${base}/${pol.slug}`, lastmod: pol._updatedAt });
+      }
+      for (const item of await loadPublishedCareNav()) {
+        if (item.href === '/client-care/faq' || item.href === '/client-care/contact') {
+          rows.push({ path: item.href });
+        }
       }
     } catch {
       /* keep static set */

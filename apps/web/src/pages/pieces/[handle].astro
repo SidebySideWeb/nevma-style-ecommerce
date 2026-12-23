@@ -114,7 +114,10 @@ const jsonLd = piece.groupMembers.length
       preorderOk={preorderOk}
       preorderSuccess={preorderSuccess}
     />
-    <AboutThisPiece piece={piece} />
+    <AboutThisPiece
+      piece={piece}
+      returnsPublished={chrome.publishedCarePaths.includes('/client-care/returns')}
+    />
     {piece.showFilm ? <FilmBlock film={piece.film} /> : null}
     {piece.wearWith ? <WearItWith wearWith={piece.wearWith} /> : null}
     {piece.keepExploring.length ? <KeepExploring items={piece.keepExploring} /> : null}

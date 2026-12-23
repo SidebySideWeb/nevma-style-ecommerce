@@ -29,7 +29,11 @@ const chevron = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
   <div class="s-acct">
     <nav class="s-side" aria-label={ui.care.navLabel}>
       <div class="s-snav">
-        <p class="s-eb s-grp" style="padding-bottom: 10px">{ui.care.clientCare}</p>
+        {
+          careNav.length ? (
+            <p class="s-eb s-grp" style="padding-bottom: 10px">{ui.care.clientCare}</p>
+          ) : null
+        }
         {
           careNav.map((item) => (
             <button
@@ -42,7 +46,16 @@ const chevron = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" str
             </button>
           ))
         }
-        <p class="s-eb s-grp" style="padding: 28px 0 10px">{ui.care.legal}</p>
+        {
+          legalNav.length ? (
+            <p
+              class="s-eb s-grp"
+              style={careNav.length ? 'padding: 28px 0 10px' : 'padding-bottom: 10px'}
+            >
+              {ui.care.legal}
+            </p>
+          ) : null
+        }
         {
           legalNav.map((item) => (
             <button

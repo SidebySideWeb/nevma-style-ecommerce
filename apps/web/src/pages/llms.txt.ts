@@ -1,8 +1,15 @@
 import type { APIRoute } from 'astro';
+import { firstPublishedCareHref, loadPublishedCareNav, publishedCareHrefs } from '../lib/care';
 import { siteOrigin } from '../lib/seo';
 
-export const GET: APIRoute = () => {
+export const GET: APIRoute = async () => {
   const origin = siteOrigin();
+  let careHref = '/client-care/faq';
+  try {
+    careHref = firstPublishedCareHref(publishedCareHrefs(await loadPublishedCareNav())) || careHref;
+  } catch {
+    /* keep the questions page */
+  }
   const body = [
     '# NEVMA Style',
     '',
@@ -14,7 +21,7 @@ export const GET: APIRoute = () => {
     '## Primary pages',
     `- Home: ${origin}/`,
     `- Story: ${origin}/story`,
-    `- Client care: ${origin}/client-care/shipping`,
+    `- Client care: ${origin}${careHref}`,
     '',
     '## Notes for agents',
     '- Prices and stock come from Shopify at request time; editorial copy from Sanity.',

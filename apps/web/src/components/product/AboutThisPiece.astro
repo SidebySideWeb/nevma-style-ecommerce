@@ -6,9 +6,10 @@ import { hasProductText, showSizeFitAccordion, sizeGuideHasValues } from '../../
 
 interface Props {
   piece: PiecePageData;
+  returnsPublished?: boolean;
 }
 
-const { piece: p } = Astro.props;
+const { piece: p, returnsPublished = true } = Astro.props;
 const contactHref = `/client-care/contact?topic=${encodeURIComponent('A piece')}&ref=${encodeURIComponent(p.reference)}`;
 const sizeFitHtml = hasProductText(p.sizeFit) ? renderProductText(p.sizeFit) : '';
 const careHtml = hasProductText(p.care) ? renderProductText(p.care) : '';
@@ -115,7 +116,7 @@ const showSizeFit = showSizeFitAccordion(p.sizeFit, p.sizeGuide);
         >
         <p style="margin: 0 0 22px; font-size: 15px; color: #3E3B35">
           {p.deliveryText}{' '}
-          <a href="/client-care/returns">{ui.product.fullPolicy}</a>
+          {returnsPublished ? <a href="/client-care/returns">{ui.product.fullPolicy}</a> : null}
         </p>
       </details>
       <details class="s-acc" style="border-top: 1px solid #CFC7B8">
