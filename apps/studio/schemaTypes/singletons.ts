@@ -159,4 +159,110 @@ export const shopPages = defineType({
   preview: { prepare: () => ({ title: 'Shop pages' }) },
 });
 
-export const singletons = [siteSettings, homePage, storyPage, clientCarePage, shopPages];
+const cookieRo = { readOnly: true } as const;
+
+export const cookieScan = defineType({
+  name: 'cookieScan',
+  title: 'Cookie scan',
+  type: 'document',
+  fields: [
+    defineField({ name: 'scannedAt', type: 'datetime', title: 'Scanned at', ...cookieRo }),
+    defineField({ name: 'siteUrl', type: 'string', title: 'Site URL', ...cookieRo }),
+    defineField({
+      name: 'status',
+      type: 'string',
+      ...cookieRo,
+      options: { list: ['ok', 'needs review'] },
+    }),
+    defineField({ name: 'contentHash', type: 'string', hidden: true, ...cookieRo }),
+    defineField({
+      name: 'cookies',
+      type: 'array',
+      ...cookieRo,
+      of: [
+        defineArrayMember({
+          type: 'object',
+          name: 'scannedCookie',
+          fields: [
+            defineField({ name: 'name', type: 'string', ...cookieRo }),
+            defineField({ name: 'provider', type: 'string', ...cookieRo }),
+            defineField({ name: 'purpose', type: 'string', ...cookieRo }),
+            defineField({ name: 'category', type: 'string', ...cookieRo }),
+            defineField({ name: 'duration', type: 'string', ...cookieRo }),
+            defineField({ name: 'firstParty', type: 'boolean', ...cookieRo }),
+          ],
+          preview: { select: { title: 'name', subtitle: 'provider' } },
+        }),
+      ],
+    }),
+    defineField({
+      name: 'unknown',
+      type: 'array',
+      ...cookieRo,
+      of: [
+        defineArrayMember({
+          type: 'object',
+          name: 'unknownCookie',
+          fields: [
+            defineField({ name: 'name', type: 'string', ...cookieRo }),
+            defineField({ name: 'domain', type: 'string', ...cookieRo }),
+            defineField({ name: 'duration', type: 'string', ...cookieRo }),
+            defineField({ name: 'pass', type: 'string', ...cookieRo }),
+          ],
+          preview: { select: { title: 'name', subtitle: 'domain' } },
+        }),
+      ],
+    }),
+    defineField({
+      name: 'violations',
+      type: 'array',
+      ...cookieRo,
+      of: [
+        defineArrayMember({
+          type: 'object',
+          name: 'cookieViolation',
+          fields: [
+            defineField({ name: 'name', type: 'string', ...cookieRo }),
+            defineField({ name: 'category', type: 'string', ...cookieRo }),
+            defineField({ name: 'provider', type: 'string', ...cookieRo }),
+          ],
+          preview: { select: { title: 'name', subtitle: 'category' } },
+        }),
+      ],
+    }),
+    defineField({
+      name: 'overrides',
+      title: 'Description overrides',
+      type: 'array',
+      description: 'Change the public purpose or duration for a cookie name without a code change.',
+      of: [
+        defineArrayMember({
+          type: 'object',
+          name: 'cookieOverride',
+          fields: [
+            defineField({ name: 'name', type: 'string', validation: (r) => r.required() }),
+            defineField({ name: 'purpose', type: 'string' }),
+            defineField({ name: 'duration', type: 'string' }),
+          ],
+          preview: { select: { title: 'name', subtitle: 'purpose' } },
+        }),
+      ],
+    }),
+    defineField({
+      name: 'previous',
+      type: 'object',
+      ...cookieRo,
+      fields: [
+        defineField({ name: 'scannedAt', type: 'datetime', ...cookieRo }),
+        defineField({ name: 'siteUrl', type: 'string', ...cookieRo }),
+        defineField({ name: 'status', type: 'string', ...cookieRo }),
+        defineField({ name: 'cookies', type: 'array', of: [defineArrayMember({ type: 'object', name: 'prevCookie', fields: [defineField({ name: 'name', type: 'string' })] })], ...cookieRo }),
+        defineField({ name: 'unknown', type: 'array', of: [defineArrayMember({ type: 'object', name: 'prevUnknown', fields: [defineField({ name: 'name', type: 'string' })] })], ...cookieRo }),
+        defineField({ name: 'violations', type: 'array', of: [defineArrayMember({ type: 'object', name: 'prevViolation', fields: [defineField({ name: 'name', type: 'string' })] })], ...cookieRo }),
+      ],
+    }),
+  ],
+  preview: { prepare: () => ({ title: 'Cookie scan' }) },
+});
+
+export const singletons = [siteSettings, homePage, storyPage, clientCarePage, shopPages, cookieScan];

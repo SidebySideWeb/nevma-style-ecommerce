@@ -13,6 +13,7 @@ Day-to-day guide for editors: categories, products, drops, and **orders** end to
 7. [Drops and collections](#7-drops-and-collections)
 8. [Orders — full walkthrough](#8-orders--full-walkthrough)
 9. [Pages, photos, requests](#9-pages-photos-requests)
+    - [Cookie table](#cookie-table)
 10. [What not to do](#10-what-not-to-do)
 11. [Troubleshooting](#11-troubleshooting)
 
@@ -386,6 +387,16 @@ All three start **off**. Turn one on and Publish to show that item again. Nothin
 ### Photos
 
 Each slot is either a real image (alt required) or a **placeholder** label + tone until the shoot is ready.
+
+### Cookie table
+
+The Cookies page table is filled by a weekly scan of the live site (Monday 06:15 UTC, and whenever someone runs **Cookie scan** in GitHub Actions). Studio → **Cookie scan** is read-only except **Description overrides**.
+
+1. Place **Cookie table (automatic)** in the Cookies policy text where the table should appear. Until that block is in the page, the old hand-written table stays as it is.
+2. Unknown cookies are not shown on the site. The page says “We are reviewing N new cookie(s)” until a description exists.
+3. To describe a new cookie, ask for a registry update in code (name, provider, purpose, category, duration). After the next scan it appears in the table.
+4. To change wording without a code change, add a row under Cookie scan → **Description overrides** (cookie name, purpose and/or duration) and Publish.
+5. Do not type cookie names into a normal table if the automatic block is on the page.
 
 ### Requests (not orders)
 

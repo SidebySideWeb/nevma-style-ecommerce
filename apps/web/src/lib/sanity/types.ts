@@ -82,7 +82,13 @@ export type ProseTable = {
   cta?: string | null;
 };
 
-export type ProseNode = ProseBlock | ProseNotice | ProseTable;
+export type ProseCookieTable = {
+  _type: 'cookieTable';
+  _key?: string;
+  categories?: Array<'necessary' | 'analytics' | 'marketing'> | null;
+};
+
+export type ProseNode = ProseBlock | ProseNotice | ProseTable | ProseCookieTable;
 
 export type Prose = ProseNode[] | null | undefined;
 

@@ -1,6 +1,9 @@
+import { renderCookieTable, type CookieScanDoc } from '../cookie-scan';
+import type { CookieCategory } from '../../content/cookie-registry';
 import type {
   Prose,
   ProseBlock,
+  ProseCookieTable,
   ProseMarkDef,
   ProseNode,
   ProseNotice,
@@ -98,8 +101,13 @@ function renderTable(node: ProseTable): string {
   return html;
 }
 
+function renderCookieBlock(node: ProseCookieTable, scan?: CookieScanDoc | null): string {
+  const categories = (node.categories || []).filter(Boolean) as CookieCategory[];
+  return renderCookieTable(scan, categories.length ? categories : null);
+}
+
 /** Portable Text → exact `.s-prose` inner markup (no article wrapper). */
-export function proseToHtml(body: Prose): string {
+export function proseToHtml(body: Prose, scan?: CookieScanDoc | null): string {
   if (!body?.length) return '';
   const out: string[] = [];
   let i = 0;
@@ -116,6 +124,7 @@ export function proseToHtml(body: Prose): string {
     }
     if (node._type === 'notice') out.push(renderNotice(node));
     else if (node._type === 'simpleTable') out.push(renderTable(node));
+    else if (node._type === 'cookieTable') out.push(renderCookieBlock(node, scan));
     else if (node._type === 'block') out.push(renderBlock(node));
     i += 1;
   }

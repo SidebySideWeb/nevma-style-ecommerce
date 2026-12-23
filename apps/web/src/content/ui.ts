@@ -346,6 +346,20 @@ export const ui = {
     reject: 'Essential only',
     save: 'Save choices',
   },
+
+  cookieTable: {
+    category: {
+      necessary: 'Strictly necessary',
+      analytics: 'Analytics',
+      marketing: 'Marketing',
+    },
+    name: 'Name',
+    provider: 'Provider',
+    purpose: 'Purpose',
+    duration: 'Duration',
+    lastChecked: (date: string) => `Last checked: ${date}`,
+    reviewing: (n: number) => `We are reviewing ${n} new cookie${n === 1 ? '' : 's'}`,
+  },
 } as const;
 
 export type Ui = typeof ui;

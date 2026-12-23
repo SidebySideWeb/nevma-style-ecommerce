@@ -140,6 +140,28 @@ export const prose = defineType({
       ],
       preview: { select: { h: 'head' }, prepare: ({ h }) => ({ title: `Table: ${(h || []).join(' · ')}` }) },
     }),
+    defineArrayMember({
+      name: 'cookieTable',
+      title: 'Cookie table (automatic)',
+      type: 'object',
+      fields: [
+        defineField({
+          name: 'categories',
+          title: 'Categories',
+          type: 'array',
+          of: [defineArrayMember({ type: 'string' })],
+          options: {
+            list: [
+              { title: 'Strictly necessary', value: 'necessary' },
+              { title: 'Analytics', value: 'analytics' },
+              { title: 'Marketing', value: 'marketing' },
+            ],
+          },
+          description: 'Leave empty to show every category that has cookies.',
+        }),
+      ],
+      preview: { prepare: () => ({ title: 'Cookie table (automatic)' }) },
+    }),
   ],
 });
 

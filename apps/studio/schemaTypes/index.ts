@@ -12,6 +12,7 @@ export const SINGLETONS = [
   { id: 'shopPages', title: 'Shop pages (bag, account, wishlist, all pieces)', group: 'pages' },
   { id: 'clientCarePage', title: 'Client care page', group: 'care' },
   { id: 'siteSettings', title: 'Site settings', group: 'settings' },
+  { id: 'cookieScan', title: 'Cookie scan', group: 'settings' },
 ];
 
 export const schemaTypes = [...objects, ...documents, ...singletons, ...shopifyTypes, ...requestTypes];

@@ -13,6 +13,7 @@ apps/studio/.sanity
 .DS_Store
 
 backups/
+cookie-scan.json
 
 # one-off / secret dumps
 scripts/.vercel-env-*.json

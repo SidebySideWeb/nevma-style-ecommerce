@@ -25,6 +25,7 @@ Vercel (NEVMA team, Pro) · Sanity project "NEVMA Style" in the NEVMA organizati
 | `SESSION_SECRET` | web (server) | 32+ bytes, encrypts ns_session / ns_flash |
 | `SANITY_WRITE_TOKEN` | web (server) | Editor robot token: form submissions, customer wishlist/preferences, alert log |
 | `RESEND_API_KEY`, `MAIL_FROM`, `CLIENT_CARE_TO` | web (server) | |
+| `COOKIE_ALERT_TO` | GitHub Actions | optional; cookie-scan alerts. Falls back to `CLIENT_CARE_TO` |
 | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | web | |
 | `CRON_SECRET` | web (server) | Vercel cron auth |
 | `PUBLIC_FIXED_NOW` | web | mock mode only |
@@ -34,6 +35,9 @@ Vercel (NEVMA team, Pro) · Sanity project "NEVMA Style" in the NEVMA organizati
 Project root `apps/web`, framework Astro, Node 22, region `lhr1` (London). Production branch `main`; previews per PR (preview domain added to Shopify Customer Account callbacks). Public shop domain: `style.nevma.co.uk`. ISR bypass token = `SANITY_REVALIDATE_SECRET`-derived; on-demand revalidation per path from `/api/revalidate` and `/api/shopify/webhook`.
 
 Crons (`vercel.json`): `/api/cron/drops` every 5 minutes (sends "it's open" emails once per drop, deletes the requests, revalidates) · `/api/cron/retention` daily 03:10 UTC · `/api/cron/wishlist-alerts` hourly fallback.
+
+## Cookie scan
+Workflow **Cookie scan** (`.github/workflows/cookie-scan.yml`): Monday 06:15 UTC and `workflow_dispatch`. It installs Chromium (CI does not cache Playwright), runs `scripts/scan-cookies.mjs` against `https://nevma-style.vercel.app`, then `scripts/publish-cookie-scan.mjs`. Secrets: `SANITY_WRITE_TOKEN`, `RESEND_API_KEY`, `MAIL_FROM`, `CLIENT_CARE_TO` (or `COOKIE_ALERT_TO`). Local dry run: `pnpm --filter studio exec tsx ../../scripts/scan-cookies.mjs --dry-run` (prints JSON, no Sanity write). Schema and hosted Studio for `cookieScan` go out after the branch is merged.
 
 ## Sanity
 `pnpm --filter studio deploy` → `nevma-style.sanity.studio`. Webhook: on create/update/delete of all types except none → `https://<domain>/api/revalidate`, secret header, projection as in CONTENT-MODEL.md. CORS: site origin (no credentials). Weekly encrypted dataset export → Cloudflare R2 (see [BACKUPS](./BACKUPS.md)).

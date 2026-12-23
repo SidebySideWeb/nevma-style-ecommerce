@@ -1,0 +1,58 @@
+# Weekly cookie scan of the live shop → Sanity cookieScan.
+# Cron Monday 06:15 UTC.
+#
+# Repository secrets (never commit values):
+#   SANITY_WRITE_TOKEN, RESEND_API_KEY, MAIL_FROM,
+#   CLIENT_CARE_TO and/or COOKIE_ALERT_TO,
+#   PUBLIC_SANITY_PROJECT_ID (optional; defaults to j931aey9)
+name: Cookie scan
+
+on:
+  schedule:
+    - cron: '15 6 * * 1' # Monday 06:15 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cookie-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PUBLIC_SITE_URL: https://nevma-style.vercel.app
+      SCAN_SITE_URL: https://nevma-style.vercel.app
+      PUBLIC_SANITY_PROJECT_ID: ${{ secrets.PUBLIC_SANITY_PROJECT_ID || 'j931aey9' }}
+      PUBLIC_SANITY_DATASET: production
+      SANITY_WRITE_TOKEN: ${{ secrets.SANITY_WRITE_TOKEN }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      MAIL_FROM: ${{ secrets.MAIL_FROM }}
+      CLIENT_CARE_TO: ${{ secrets.CLIENT_CARE_TO }}
+      COOKIE_ALERT_TO: ${{ secrets.COOKIE_ALERT_TO }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # ci.yml does not install browsers; the scanner needs Chromium.
+      - name: Install Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Scan live cookies
+        run: pnpm --filter studio exec tsx ../../scripts/scan-cookies.mjs
+
+      - name: Publish scan
+        run: pnpm --filter studio exec tsx ../../scripts/publish-cookie-scan.mjs

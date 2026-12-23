@@ -1,6 +1,7 @@
 import { sanityConfigured, sanityFetch } from './sanity/client';
 import { careQuery } from './sanity/queries';
 import { proseToHtml } from './sanity/prose';
+import type { CookieScanDoc } from './cookie-scan';
 import type { Prose } from './sanity/types';
 import { getDisplayFlags, visibleSiteCopy } from './display';
 import { ui } from '../content/ui';
@@ -90,6 +91,7 @@ type RawCare = {
     body?: Prose;
     seo?: { title?: string; description?: string };
   } | null;
+  cookieScan?: CookieScanDoc | null;
   nav?: {
     care?: { title?: string; slug?: string; order?: number }[] | null;
     legal?: { title?: string; slug?: string; order?: number }[] | null;
@@ -324,7 +326,7 @@ export async function loadCare(opts: {
     docTitle: page.title,
     meta: page.meta || '',
     nav,
-    bodyHtml: proseToHtml(page.body || []),
+    bodyHtml: proseToHtml(page.body || [], raw.cookieScan),
     faq: [],
     contact: null,
     seo: page.seo || care?.seo || {},

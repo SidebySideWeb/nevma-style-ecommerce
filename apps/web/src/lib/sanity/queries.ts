@@ -281,6 +281,12 @@ export const careQuery = `{
   },
   "page": *[_type == "infoPage" && slug.current == $slug][0]{
     title, "slug": slug.current, section, order, meta, body, ${seoProjection}
+  },
+  "cookieScan": *[_id == "cookieScan"][0]{
+    scannedAt, siteUrl,
+    cookies[]{name, provider, purpose, category, duration, firstParty},
+    unknown[]{name, domain, duration, pass},
+    overrides[]{name, purpose, duration}
   }
 }`;
 

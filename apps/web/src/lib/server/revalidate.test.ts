@@ -27,6 +27,7 @@ describe('pathsForSanityDoc', () => {
       '/client-care/privacy',
       '/legal/privacy',
     ]);
+    expect(await pathsForSanityDoc({ _type: 'cookieScan', _id: 'cookieScan' })).toEqual(['/legal/cookies']);
   });
 
   it('ignores private Sanity types', async () => {

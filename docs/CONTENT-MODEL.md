@@ -27,7 +27,8 @@ Studio: `apps/studio` (Sanity 6.23.0). Validated: `sanity schema validate` 0 err
 | `preorder` | `preorder.<sha>` | **Written by the site.** Size reservation (no payment) on upcoming pieces: name, email, phone, piece, colour, size, status (`waiting` → `notified` → `purchased` \| `cancelled`). Deduped by email + piece + size. |
 | `customerProfile` | `customer.<shopify id>` | **Written by the site.** Wishlist (weak refs to pieces) and drop-alert / Moments preferences per signed-in customer. |
 | `alertLog` | `alert.<kind>.<slug>` | **Written by the site.** One per alert sent (last piece, drop open, piece open), so nothing is sent twice. |
-| `infoPage` | `info-<slug>` | title, slug (shipping, returns · terms, privacy, cookies), section (care/legal), order, meta, body (prose: paragraph, h3, bullets, italic/bold, links, notice box, table with optional button), SEO |
+| `infoPage` | `info-<slug>` | title, slug (shipping, returns · terms, privacy, cookies), section (care/legal), order, meta, body (prose: paragraph, h3, bullets, italic/bold, links, notice box, table with optional button, automatic cookie table), SEO |
+| `cookieScan` | `cookieScan` | **Written by the weekly cookie scan.** scannedAt, siteUrl, cookies, unknown, violations, status. Editors may only edit `overrides` (name → purpose/duration). |
 
 ### `photo` object
 A slot that is either a real image (hotspot, alt required, `position` = the design's object-position such as "center 42%", optional `zoom` for the print close-up) or a designed placeholder (`placeholder` label → "[Photo · worn, on model]", `tone` black/ink/ink2/bone). The renderer reproduces the design's placeholder markup exactly while no image is set.
@@ -52,4 +53,4 @@ State of a piece and every stock sentence (Shopify + drop date), drop eyebrows (
 ## Webhook
 Filter out site-written types: `!(_type in ["formSubmission", "customerProfile", "alertLog", "preorder"])`.
 Also include `product` and `collection` (synced by Sanity Connect): product → the piece that references it (`*[_type=="piece" && product._ref==$id]`) and its drop/category pages.
-Sanity → `POST /api/revalidate` (projection `{_type, _id, "slug": coalesce(slug.current, handle.current)}`, secret header). Map: piece → its page, its drop, its category, `/pieces`, `/`; drop → drop page, its pieces, `/`, `/pieces`; category → its page; infoPage/clientCarePage → client-care and legal routes; siteSettings/homePage/storyPage/shopPages → all pages (full revalidate).
+Sanity → `POST /api/revalidate` (projection `{_type, _id, "slug": coalesce(slug.current, handle.current)}`, secret header). Map: piece → its page, its drop, its category, `/pieces`, `/`; drop → drop page, its pieces, `/`, `/pieces`; category → its page; infoPage/clientCarePage → client-care and legal routes; cookieScan → `/legal/cookies`; siteSettings/homePage/storyPage/shopPages → all pages (full revalidate).
