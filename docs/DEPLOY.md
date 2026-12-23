@@ -34,7 +34,7 @@ Vercel (NEVMA team, Pro) · Sanity project "NEVMA Style" in the NEVMA organizati
 ## Vercel
 Project root `apps/web`, framework Astro, Node 22, region `lhr1` (London). Production branch `main`; previews per PR (preview domain added to Shopify Customer Account callbacks). Public shop domain: `style.nevma.co.uk`. ISR bypass token = `SANITY_REVALIDATE_SECRET`-derived; on-demand revalidation per path from `/api/revalidate` and `/api/shopify/webhook`.
 
-Crons (`vercel.json`): `/api/cron/drops` every 5 minutes (sends "it's open" emails once per drop, deletes the requests, revalidates) · `/api/cron/retention` daily 03:10 UTC · `/api/cron/wishlist-alerts` hourly fallback.
+Crons (`vercel.json`): `/api/cron/drops` every 5 minutes (sends "it's open" emails once per drop, deletes the requests, revalidates) · `/api/cron/studio-revalidate` every minute (flushes queued Studio edits once the last change is at least 5 minutes old) · `/api/cron/retention` daily 03:10 UTC · `/api/cron/wishlist-alerts` hourly fallback.
 
 ## Cookie scan
 Workflow **Cookie scan** (`.github/workflows/cookie-scan.yml`): Monday 06:15 UTC and `workflow_dispatch`. It installs Chromium (CI does not cache Playwright), runs `scripts/scan-cookies.mjs` against `https://nevma-style.vercel.app`, then `scripts/publish-cookie-scan.mjs`. Secrets: `SANITY_WRITE_TOKEN`, `RESEND_API_KEY`, `MAIL_FROM`, `CLIENT_CARE_TO` (or `COOKIE_ALERT_TO`). Local dry run: `pnpm --filter studio exec tsx ../../scripts/scan-cookies.mjs --dry-run` (prints JSON, no Sanity write). Hosted Studio and schema for `cookieScan` were deployed on 23 Dec from `feature/cookie-scan`. The production site still needs the branch merged before the Cookies page can render the automatic table.

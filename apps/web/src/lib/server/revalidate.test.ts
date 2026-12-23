@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { FULL_SITE_PATHS, pathsForSanityDoc } from './revalidate';
+import { FULL_SITE_PATHS, pathsForSanityDoc, revalidateOrigins } from './revalidate';
+
+describe('revalidateOrigins', () => {
+  it('purges both production hosts and leaves other origins alone', () => {
+    expect(revalidateOrigins('https://nevma-style.vercel.app')).toEqual([
+      'https://nevma-style.vercel.app',
+      'https://style.nevma.co.uk',
+    ]);
+    expect(revalidateOrigins('https://style.nevma.co.uk')).toEqual([
+      'https://style.nevma.co.uk',
+      'https://nevma-style.vercel.app',
+    ]);
+    expect(revalidateOrigins('http://localhost:4321')).toEqual(['http://localhost:4321']);
+  });
+});
 
 describe('pathsForSanityDoc', () => {
   it('honours explicit paths', async () => {
@@ -32,5 +46,8 @@ describe('pathsForSanityDoc', () => {
 
   it('ignores private Sanity types', async () => {
     expect(await pathsForSanityDoc({ _type: 'formSubmission', _id: 'x' })).toEqual([]);
+    expect(await pathsForSanityDoc({ _type: 'siteRevalidate', _id: 'siteRevalidate.pending' })).toEqual(
+      [],
+    );
   });
 });

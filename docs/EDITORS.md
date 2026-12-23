@@ -39,7 +39,7 @@ You do **not** need a new Vercel deployment for content changes.
 
 1. Edit in [Studio](https://nevma-style.sanity.studio/).
 2. Click **Publish** (saving a draft alone does not update the shop).
-3. Within about a minute a Sanity webhook refreshes the affected pages: home, that piece, its drop, its category, `/pieces`, etc.
+3. After 5 quiet minutes the cached pages refresh together: home, drop, Story, Contact, policies. A piece page is not cached, so a reload shows that piece straight away.
 4. Soft-refresh the browser (or open the URL in a private window) to check.
 
 Redeploy only when **code** or **env vars** change — not for photos, copy, drops or categories.
@@ -372,7 +372,7 @@ Each colourway is an edition of five (unless you set another `edition_size`). At
 | Site settings | Announcement, nav, footer, defaults, **Display** switches, **Company details** (Contact page, rich text) |
 | Client care + policy pages | `/client-care/*`, `/legal/*` |
 
-Publish after edits. No product prices in these fields.
+Publish after edits. No product prices in these fields. The cached pages (Home, Story, Contact, policies) pick up Studio publishes after 5 quiet minutes, so several edits can land together.
 
 ### Display switches (Site settings → Display)
 

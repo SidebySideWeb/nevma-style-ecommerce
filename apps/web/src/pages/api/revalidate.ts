@@ -5,6 +5,7 @@ import {
   purgePaths,
   type SanityHookBody,
 } from '../../lib/server/revalidate';
+import { delayStudioRevalidate, queueStudioRevalidate } from '../../lib/server/studio-revalidate';
 
 /**
  * Sanity publish webhook + cron path purge.
@@ -31,7 +32,15 @@ export const POST: APIRoute = async ({ request }) => {
     return Response.json({ ok: false, error: 'invalid_json' }, { status: 400 });
   }
 
+  if (body._type === 'siteRevalidate') {
+    return Response.json({ ok: true, revalidated: [] });
+  }
+
   const paths = await pathsForSanityDoc(body);
+  const fromStudio = Boolean(body._type) && !body.paths?.length && !body.path;
+  if (fromStudio && delayStudioRevalidate(body._type) && (await queueStudioRevalidate(paths))) {
+    return Response.json({ ok: true, queued: true, revalidated: [] });
+  }
   const revalidated = await purgePaths(paths);
   return Response.json({ ok: true, revalidated });
 };

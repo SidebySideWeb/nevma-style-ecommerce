@@ -42,6 +42,7 @@ Status: **DECIDED** (by the user or NEVMA, with date) · **PROPOSED** (in this k
 - DECIDED 23 Dec (user): on Contact, the address heading reads **Company Details** instead of **Studio**. The address line stays the Studio field `studioLine`.
 - DECIDED 23 Dec (user): Contact **Company details** (`siteSettings.studioLine`) is `productText` so editors can use paragraphs, small headings, lists, bold, italic and links. A leftover plain string still renders as the designed single paragraph until it is converted.
 - DECIDED 23 Dec (user): client care and legal navigation shows only published pages. Unpublished policy pages stay off the sidebar, footer, phone menu, sitemap and in-page policy links. FAQ and Contact follow the published Client care page. The phone-menu Client care link goes to the first published care page.
+- DECIDED 23 Dec (user): Studio publishes refresh the cached site only after 5 quiet minutes, so several edits land together. Each editorial webhook records the paths on Sanity `siteRevalidate.pending` and resets the timer. A one-minute cron flushes when the last change is at least 5 minutes old. Shopify `product` / `collection` sync, stock webhooks, drop-open cron and manual `/api/revalidate` stay immediate. Piece pages are uncached, so a reload still shows a published piece straight away. Revalidation requests both `https://nevma-style.vercel.app` and `https://style.nevma.co.uk` so the live shop domain stays in step once DNS resolves. The Sanity webhook can keep posting to the Vercel URL.
 
 
 ## Proposed in this kit

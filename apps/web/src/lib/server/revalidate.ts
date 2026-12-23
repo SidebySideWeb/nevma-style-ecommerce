@@ -1,7 +1,13 @@
 import { sanityFetch, sanityConfigured } from '../sanity/client';
 import { isCommerceMock, serverEnv } from './env';
 
-const PRIVATE_TYPES = new Set(['formSubmission', 'customerProfile', 'alertLog', 'preorder']);
+const PRIVATE_TYPES = new Set([
+  'formSubmission',
+  'customerProfile',
+  'alertLog',
+  'preorder',
+  'siteRevalidate',
+]);
 
 export type SanityHookBody = {
   _type?: string;
@@ -29,6 +35,21 @@ export function siteOrigin(): string {
   return (serverEnv('PUBLIC_SITE_URL') || 'http://localhost:4321').replace(/\/$/, '');
 }
 
+/** Production aliases share one deployment; purge both so style.nevma.co.uk stays in step. */
+export function revalidateOrigins(primary = siteOrigin()): string[] {
+  const origins = new Set([primary.replace(/\/$/, '')]);
+  try {
+    const host = new URL(primary).hostname;
+    if (host === 'nevma-style.vercel.app' || host === 'style.nevma.co.uk') {
+      origins.add('https://nevma-style.vercel.app');
+      origins.add('https://style.nevma.co.uk');
+    }
+  } catch {
+    /* keep the configured origin */
+  }
+  return [...origins];
+}
+
 export function bypassToken(): string | undefined {
   return serverEnv('SANITY_REVALIDATE_SECRET') || serverEnv('CRON_SECRET');
 }
@@ -39,24 +60,26 @@ export async function purgePaths(
   fetchImpl: typeof fetch = fetch,
 ): Promise<string[]> {
   const token = bypassToken();
-  const origin = siteOrigin();
+  const origins = revalidateOrigins();
   const unique = [...new Set(paths.filter(Boolean))];
   if (!unique.length) return [];
   if (isCommerceMock() || !token) return unique;
 
   await Promise.all(
-    unique.map(async (path) => {
-      const url = `${origin}${path.startsWith('/') ? path : `/${path}`}`;
-      try {
-        // GET (not HEAD): Astro/Vercel ISR rebuild is more reliable on a full request.
-        await fetchImpl(url, {
-          method: 'GET',
-          headers: { 'x-prerender-revalidate': token },
-        });
-      } catch {
-        /* best-effort */
-      }
-    }),
+    unique.flatMap((path) =>
+      origins.map(async (origin) => {
+        const url = `${origin}${path.startsWith('/') ? path : `/${path}`}`;
+        try {
+          // GET (not HEAD): Astro/Vercel ISR rebuild is more reliable on a full request.
+          await fetchImpl(url, {
+            method: 'GET',
+            headers: { 'x-prerender-revalidate': token },
+          });
+        } catch {
+          /* best-effort: style.nevma.co.uk may not resolve yet */
+        }
+      }),
+    ),
   );
   return unique;
 }
