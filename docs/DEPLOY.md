@@ -26,7 +26,8 @@ Vercel (NEVMA team, Pro) · Sanity project "NEVMA Style" in the NEVMA organizati
 | `SANITY_WRITE_TOKEN` | web (server) | Editor robot token: form submissions, customer wishlist/preferences, alert log |
 | `RESEND_API_KEY`, `MAIL_FROM`, `CLIENT_CARE_TO` | web (server) | |
 | `COOKIE_ALERT_TO` | GitHub Actions | optional; cookie-scan alerts. Falls back to `CLIENT_CARE_TO` |
-| `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | web | |
+| `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | web | Live widget `0x4AAAAAAGo-DQqlX8SC8GNH`. Secret is server-only. |
+| `TURNSTILE_HOSTNAMES` | web | Production: `style.nevma.co.uk,nevma-style.vercel.app`. Local: `localhost,127.0.0.1`. Preview also accepts `VERCEL_URL`. |
 | `CRON_SECRET` | web (server) | Vercel cron auth |
 | `PUBLIC_FIXED_NOW` | web | mock mode only |
 | `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET` | studio | |

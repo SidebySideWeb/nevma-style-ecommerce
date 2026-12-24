@@ -15,7 +15,7 @@ const ERR: Record<string, string> = {
 };
 
 type TurnstileApi = {
-  render: (el: HTMLElement, opts: { sitekey: string; size?: string }) => string;
+  render: (el: HTMLElement, opts: { sitekey: string; size?: string; action?: string }) => string;
   reset: (widgetId?: string) => void;
   getResponse: (widgetId?: string) => string;
 };
@@ -164,7 +164,7 @@ export function initPreorder() {
           return true;
         }
         el.replaceChildren();
-        turnstileWidgetId = ts.render(el, { sitekey, size: 'flexible' });
+        turnstileWidgetId = ts.render(el, { sitekey, size: 'flexible', action: 'preorder' });
         return Boolean(turnstileWidgetId);
       } catch {
         return false;

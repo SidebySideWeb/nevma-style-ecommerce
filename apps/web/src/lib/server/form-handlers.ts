@@ -84,9 +84,10 @@ async function requireHuman(
   body: Record<string, string>,
   ip: string,
   deps: FormHandlerDeps,
+  action: string,
 ): Promise<boolean> {
   if (deps.isMock()) return true;
-  return deps.verifyTurnstile(turnstileTokenOf(body), ip);
+  return deps.verifyTurnstile(turnstileTokenOf(body), ip, fetch, action);
 }
 
 export async function handleNotify(
@@ -104,7 +105,7 @@ export async function handleNotify(
   const parsed = parseBody(notifySchema, body);
   if (!parsed.ok) return formError(request, parsed.error, 400, '/');
 
-  if (!(await requireHuman(body, ip, deps))) {
+  if (!(await requireHuman(body, ip, deps, 'notify'))) {
     return formError(request, 'turnstile', 400, '/');
   }
 
@@ -171,7 +172,7 @@ export async function handleContact(
   const parsed = parseBody(contactSchema, body);
   if (!parsed.ok) return formError(request, parsed.error, 400, redirect);
 
-  if (!(await requireHuman(body, ip, deps))) {
+  if (!(await requireHuman(body, ip, deps, 'contact'))) {
     return formError(request, 'turnstile', 400, redirect);
   }
 
@@ -220,7 +221,7 @@ export async function handleSubscribe(
   const parsed = parseBody(subscribeSchema, body);
   if (!parsed.ok) return formError(request, parsed.error, 400, '/');
 
-  if (!(await requireHuman(body, ip, deps))) {
+  if (!(await requireHuman(body, ip, deps, 'subscribe'))) {
     return formError(request, 'turnstile', 400, '/');
   }
 
@@ -262,7 +263,7 @@ export async function handlePreorder(
   const parsed = parseBody(preorderSchema, body);
   if (!parsed.ok) return formError(request, parsed.error, 400, redirect);
 
-  if (!(await requireHuman(body, ip, deps))) {
+  if (!(await requireHuman(body, ip, deps, 'preorder'))) {
     return formError(request, 'turnstile', 400, redirect);
   }
 

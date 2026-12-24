@@ -5,11 +5,17 @@ describe('verifyTurnstile', () => {
   beforeEach(() => {
     process.env.TURNSTILE_SECRET_KEY = TURNSTILE_TEST_SECRET;
     process.env.COMMERCE_MOCK = '1';
+    delete process.env.TURNSTILE_HOSTNAMES;
+    delete process.env.VERCEL_ENV;
+    delete process.env.VERCEL_URL;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
     delete process.env.COMMERCE_MOCK;
+    delete process.env.TURNSTILE_HOSTNAMES;
+    delete process.env.VERCEL_ENV;
+    delete process.env.VERCEL_URL;
   });
 
   it('accepts Cloudflare test secret in mock mode without calling the network', async () => {
@@ -26,10 +32,13 @@ describe('verifyTurnstile', () => {
     process.env.COMMERCE_MOCK = '0';
     process.env.NODE_ENV = 'production';
     process.env.TURNSTILE_SECRET_KEY = 'live-secret';
+    process.env.TURNSTILE_HOSTNAMES = 'style.nevma.co.uk';
 
-    const fetchImpl: typeof fetch = vi.fn(async () => Response.json({ success: true }));
+    const fetchImpl: typeof fetch = vi.fn(async () =>
+      Response.json({ success: true, action: 'subscribe', hostname: 'style.nevma.co.uk' }),
+    );
 
-    await expect(verifyTurnstile('tok', '9.9.9.9', fetchImpl)).resolves.toBe(true);
+    await expect(verifyTurnstile('tok', '9.9.9.9', fetchImpl, 'subscribe')).resolves.toBe(true);
     expect(fetchImpl).toHaveBeenCalledOnce();
     const call = vi.mocked(fetchImpl).mock.calls[0]!;
     const [url, init] = call;
@@ -43,10 +52,31 @@ describe('verifyTurnstile', () => {
     process.env.COMMERCE_MOCK = '0';
     process.env.NODE_ENV = 'production';
     process.env.TURNSTILE_SECRET_KEY = 'live-secret';
+    process.env.TURNSTILE_HOSTNAMES = 'style.nevma.co.uk';
     const fetchImpl: typeof fetch = vi.fn(async () =>
       Response.json({ success: false, 'error-codes': ['invalid-input-response'] }),
     );
-    await expect(verifyTurnstile('bad', undefined, fetchImpl)).resolves.toBe(false);
+    await expect(verifyTurnstile('bad', undefined, fetchImpl, 'subscribe')).resolves.toBe(false);
+  });
+
+  it('rejects a live token whose action or hostname does not match', async () => {
+    process.env.COMMERCE_MOCK = '0';
+    process.env.NODE_ENV = 'production';
+    process.env.TURNSTILE_SECRET_KEY = 'live-secret';
+    process.env.TURNSTILE_HOSTNAMES = 'style.nevma.co.uk';
+    const fetchImpl: typeof fetch = vi.fn(async () =>
+      Response.json({ success: true, action: 'contact', hostname: 'evil.example' }),
+    );
+    await expect(verifyTurnstile('tok', undefined, fetchImpl, 'subscribe')).resolves.toBe(false);
+  });
+
+  it('refuses the Cloudflare test secret in production', async () => {
+    process.env.COMMERCE_MOCK = '0';
+    process.env.NODE_ENV = 'production';
+    process.env.TURNSTILE_SECRET_KEY = TURNSTILE_TEST_SECRET;
+    process.env.TURNSTILE_HOSTNAMES = 'style.nevma.co.uk';
+    const fetchImpl = vi.fn();
+    await expect(verifyTurnstile('tok', undefined, fetchImpl, 'subscribe')).resolves.toBe(false);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
-

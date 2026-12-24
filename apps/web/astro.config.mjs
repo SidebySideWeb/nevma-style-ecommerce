@@ -123,6 +123,7 @@ export default defineConfig({
         optional: true,
       }),
       SHOPIFY_SHOP_ID: envField.string({ context: 'server', access: 'public', optional: true }),
+      TURNSTILE_HOSTNAMES: envField.string({ context: 'server', access: 'public', optional: true }),
       MAIL_FROM: envField.string({ context: 'server', access: 'public', optional: true }),
       CLIENT_CARE_TO: envField.string({ context: 'server', access: 'public', optional: true }),
       SANITY_STUDIO_PROJECT_ID: envField.string({
