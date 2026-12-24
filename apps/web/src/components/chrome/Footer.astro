@@ -110,7 +110,9 @@ function linkLabel(item: { label: string; external?: boolean }) {
           f.legalLinks.map((item) => (
             <a href={item.href}>{item.label}</a>
           ))
-        }<span>{f.paymentNote}</span><span>{f.copyright}</span></span
+        }<button type="button" data-consent-open>{ui.care.cookieSettings}</button><span
+          >{f.paymentNote}</span
+        ><span>{f.copyright}</span></span
       >
     </div>
   </div>

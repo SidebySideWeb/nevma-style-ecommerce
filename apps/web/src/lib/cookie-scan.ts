@@ -216,8 +216,11 @@ export function renderCookieTable(
   const last = checked ? `<p>${ui.cookieTable.lastChecked(checked)}</p>` : '';
   const unknownCount = scan?.unknown?.length || 0;
   const reviewing = unknownCount > 0 ? `<p>${ui.cookieTable.reviewing(unknownCount)}</p>` : '';
-  const button = `<button type="button" class="s-btn s-btn-o s-btn-sm" data-consent-open>${ui.care.cookieSettings}</button>`;
-  return [tables, last, reviewing, button].filter(Boolean).join('\n');
+  return [tables, last, reviewing, cookieSettingsButton()].filter(Boolean).join('\n');
+}
+
+export function cookieSettingsButton(): string {
+  return `<button type="button" class="s-btn s-btn-o s-btn-sm" data-consent-open>${ui.care.cookieSettings}</button>`;
 }
 
 export function scanContentHash(input: {

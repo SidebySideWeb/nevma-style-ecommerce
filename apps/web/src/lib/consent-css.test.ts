@@ -14,5 +14,8 @@ describe('cookie consent overlay CSS', () => {
     expect(css).toContain('.s-switch{position:relative');
     expect(base).toContain("consent.css?url");
     expect(base).toContain('href={consentHref}');
+    const footer = readFileSync(join(here, '../components/chrome/Footer.astro'), 'utf8');
+    expect(footer).toContain('data-consent-open');
+    expect(footer).toContain('ui.care.cookieSettings');
   });
 });

@@ -6,7 +6,7 @@ import {
   resolveProductText,
   singlePlainParagraph,
 } from './sanity/product-text';
-import type { CookieScanDoc } from './cookie-scan';
+import { cookieSettingsButton, type CookieScanDoc } from './cookie-scan';
 import type { ProductText, Prose } from './sanity/types';
 import { getDisplayFlags, visibleSiteCopy } from './display';
 import { ui } from '../content/ui';
@@ -119,6 +119,11 @@ const LEGAL_LABELS: Record<string, string> = {
 
 function pathOf(href: string): string {
   return (href.split(/[?#]/)[0] || '').replace(/\/$/, '') || '/';
+}
+
+export function withCookieSettings(slug: string, html: string): string {
+  if (slug !== 'cookies' || html.includes('data-consent-open')) return html;
+  return `${html}\n${cookieSettingsButton()}`;
 }
 
 export function isCarePath(href: string): boolean {
@@ -342,7 +347,7 @@ export async function loadCare(opts: {
     docTitle: page.title,
     meta: page.meta || '',
     nav,
-    bodyHtml: proseToHtml(page.body || [], raw.cookieScan),
+    bodyHtml: withCookieSettings(opts.slug, proseToHtml(page.body || [], raw.cookieScan)),
     faq: [],
     contact: null,
     seo: page.seo || care?.seo || {},
