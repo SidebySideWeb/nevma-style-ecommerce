@@ -29,6 +29,9 @@ function loadAnalytics() {
   document.head.appendChild(s);
 }
 
+let lastFocus: HTMLElement | null = null;
+let lastScrollY = 0;
+
 function openPanel() {
   const scrim = document.querySelector<HTMLElement>('[data-consent-scrim]');
   const panel = document.querySelector<HTMLElement>('[data-consent-panel]');
@@ -36,20 +39,26 @@ function openPanel() {
   const existing = readConsent();
   const toggle = panel.querySelector<HTMLButtonElement>('[data-consent-analytics]');
   if (toggle) toggle.setAttribute('aria-checked', existing?.analytics ? 'true' : 'false');
+  lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  lastScrollY = window.scrollY;
   scrim.hidden = false;
   panel.hidden = false;
   panel.style.display = 'flex';
-  (panel.querySelector<HTMLElement>('button, [href]') || panel).focus();
+  (panel.querySelector<HTMLElement>('button, [href]') || panel).focus({ preventScroll: true });
 }
 
 function closePanel() {
   const scrim = document.querySelector<HTMLElement>('[data-consent-scrim]');
   const panel = document.querySelector<HTMLElement>('[data-consent-panel]');
+  const wasOpen = Boolean(panel && !panel.hidden);
   if (scrim) scrim.hidden = true;
   if (panel) {
     panel.hidden = true;
     panel.style.display = 'none';
   }
+  if (!wasOpen) return;
+  window.scrollTo(0, lastScrollY);
+  lastFocus?.focus({ preventScroll: true });
 }
 
 function save(analytics: boolean) {
